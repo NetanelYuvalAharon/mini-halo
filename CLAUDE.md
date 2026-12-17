@@ -1,0 +1,19 @@
+# Context for AI coding tools
+
+Mini Halo: pnpm monorepo. `apps/server` (Hono + better-sqlite3), `apps/admin` and `apps/halo` (React 18 + Vite + TanStack Query + react-router), `packages/shared` (types, zod schemas, client helpers).
+
+## Rules
+- Every permission check goes in `apps/server/src/policy.ts` as a pure function. Routes call policy; never check roles inline in routes or rely on the UI.
+- Moment visibility is applied in SQL via `momentRules()` → `store.queryMoments()`. Don't filter moments in JS after fetching.
+- Every write goes through `mutate()` (`src/audit.ts`) so it is audited and broadcast. Pick an existing event type or add one to `HaloEvent` in `packages/shared/src/types.ts` and map it in `staleKeys()`.
+- Request bodies are zod schemas in `packages/shared/src/schemas.ts`, parsed with `parseBody()`.
+- Query keys use prefixes listed in `staleKeys()`: `me`, `teams`, `members`, `users`, `games`, `moments/<gameId>`, `myMoments`, `notes/<momentId>`, `stats`, `summary/<gameId>`, `config`.
+- Any new permission rule gets a test in `apps/server/test/permissions.test.ts`.
+
+## Adding a moment type
+1. Add it to `MOMENT_TYPES` in `packages/shared/src/types.ts` and a label in `MOMENT_LABEL` (`client.ts`).
+2. Add a chip colour in `styles.css`. Stats/summary columns if relevant.
+Config, filters and policy pick it up automatically.
+
+## Commands
+`pnpm dev` · `pnpm test` · `pnpm typecheck` · `pnpm seed` (reset DB)

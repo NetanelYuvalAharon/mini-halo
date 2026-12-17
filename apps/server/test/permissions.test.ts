@@ -1,0 +1,165 @@
+// These tests call the API the way a curious player with curl would.
+// They prove permissions are enforced where data is served, not only in the UI.
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Game, Moment, Note } from "@halo/shared";
+import { createDb } from "../src/db";
+import { seed, SEED_USERS as U } from "../src/seed";
+import { createApp } from "../src/app";
+
+let app: ReturnType<typeof createApp>["app"];
+
+beforeEach(() => {
+  const db = createDb(":memory:");
+  seed(db);
+  app = createApp(db).app;
+});
+
+async function call<T = unknown>(as: string | null, method: string, path: string, body?: unknown) {
+  const res = await app.request(`/api${path}`, {
+    method,
+    headers: { "content-type": "application/json", ...(as ? { authorization: `Bearer ${as}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, body: (await res.json()) as T };
+}
+const get = <T,>(as: string | null, p: string) => call<T>(as, "GET", p);
+
+// g-4 and g-5 are Waves vs Lions: the Hawks are not in them.
+const OTHER_TEAMS_GAME = "g-4";
+const HAWKS_VS_WAVES = "g-1";
+
+describe("auth", () => {
+  it("rejects requests without a user", async () => {
+    expect((await get(null, "/games")).status).toBe(401);
+    expect((await get("nobody", "/games")).status).toBe(401);
+  });
+});
+
+describe("games", () => {
+  it("a player lists only their own team's games", async () => {
+    const { body } = await get<Game[]>(U.hawksPlayer, "/games");
+    expect(body.length).toBe(4);
+    expect(body.every((g) => g.homeTeamId === "t-hawks" || g.awayTeamId === "t-hawks")).toBe(true);
+  });
+
+  it("a player cannot fetch another team's game or its moments directly", async () => {
+    expect((await get(U.hawksPlayer, `/games/${OTHER_TEAMS_GAME}`)).status).toBe(403);
+    expect((await get(U.hawksPlayer, `/games/${OTHER_TEAMS_GAME}/moments`)).status).toBe(403);
+    expect((await get(U.hawksPlayer, `/games?teamId=t-waves`)).status).toBe(403);
+  });
+
+  it("admin sees all games", async () => {
+    expect((await get<Game[]>(U.admin, "/games")).body.length).toBe(6);
+  });
+});
+
+describe("moments", () => {
+  it("players and coaches only get their own team's moments", async () => {
+    for (const who of [U.hawksPlayer, U.hawksCoach]) {
+      const { body } = await get<Moment[]>(who, `/games/${HAWKS_VS_WAVES}/moments`);
+      expect(body.length).toBeGreaterThan(20);
+      expect(body.every((m) => m.teamId === "t-hawks")).toBe(true);
+    }
+  });
+
+  it("moment types hidden by Admin never reach players, even via query params", async () => {
+    await call(U.admin, "PUT", "/config/t-hawks", { playerMomentTypes: ["made_shot", "assist"] });
+
+    const player = await get<Moment[]>(U.hawksPlayer, `/games/${HAWKS_VS_WAVES}/moments`);
+    expect(player.body.some((m) => m.type === "rebound")).toBe(false);
+    const sneaky = await get<Moment[]>(U.hawksPlayer, `/games/${HAWKS_VS_WAVES}/moments?type=rebound`);
+    expect(sneaky.body).toEqual([]);
+
+    const coach = await get<Moment[]>(U.hawksCoach, `/games/${HAWKS_VS_WAVES}/moments`);
+    expect(coach.body.some((m) => m.type === "rebound")).toBe(true);
+
+    // another team is unaffected by a Hawks-only override
+    const waves = await get<Moment[]>(U.wavesPlayer, `/games/${HAWKS_VS_WAVES}/moments`);
+    expect(waves.body.some((m) => m.type === "rebound")).toBe(true);
+  });
+
+  it("global config applies unless a team overrides it", async () => {
+    await call(U.admin, "PUT", "/config/global", { playerMomentTypes: ["made_shot"] });
+    const { body } = await get<Moment[]>(U.wavesPlayer, `/games/${HAWKS_VS_WAVES}/moments`);
+    expect(body.every((m) => m.type === "made_shot")).toBe(true);
+  });
+
+  it("players cannot fix moments; coaches only fix their own team's", async () => {
+    const hawks = (await get<Moment[]>(U.hawksCoach, `/games/${HAWKS_VS_WAVES}/moments`)).body[0];
+    expect((await call(U.hawksPlayer, "PATCH", `/moments/${hawks.id}`, { status: "wrong" })).status).toBe(403);
+    expect((await call(U.wavesCoach, "PATCH", `/moments/${hawks.id}`, { status: "wrong" })).status).toBe(404);
+    // coaches may not move the clip, only fix player/type/status
+    expect((await call(U.hawksCoach, "PATCH", `/moments/${hawks.id}`, { startSec: 1 })).status).toBe(403);
+
+    const fixed = await call<Moment>(U.hawksCoach, "PATCH", `/moments/${hawks.id}`, { type: "rebound" });
+    expect(fixed.status).toBe(200);
+    expect(fixed.body).toMatchObject({ type: "rebound", status: "fixed", fixedBy: U.hawksCoach });
+
+    const audit = await get<{ action: string; entityId: string }[]>(U.admin, "/audit");
+    expect(audit.body[0]).toMatchObject({ action: "moment.fix", entityId: hawks.id });
+  });
+
+  it("moments marked wrong disappear for players", async () => {
+    const m = (await get<Moment[]>(U.hawksPlayer, `/games/${HAWKS_VS_WAVES}/moments`)).body[0];
+    await call(U.hawksCoach, "PATCH", `/moments/${m.id}`, { status: "wrong" });
+    const after = await get<Moment[]>(U.hawksPlayer, `/games/${HAWKS_VS_WAVES}/moments`);
+    expect(after.body.find((x) => x.id === m.id)).toBeUndefined();
+  });
+});
+
+describe("notes", () => {
+  const momentWithNotes = async () => {
+    const shots = (await get<Moment[]>(U.hawksCoach, `/games/${HAWKS_VS_WAVES}/moments?type=made_shot`)).body;
+    for (const m of shots) {
+      const notes = (await get<Note[]>(U.hawksCoach, `/moments/${m.id}/notes`)).body;
+      if (notes.length) return { m, notes };
+    }
+    throw new Error("seed has no notes in g-1");
+  };
+
+  it("players cannot write notes", async () => {
+    const { m } = await momentWithNotes();
+    expect((await call(U.hawksPlayer, "POST", `/moments/${m.id}/notes`, { text: "hi", audience: "team" })).status).toBe(403);
+  });
+
+  it("a note to one player is hidden from teammates", async () => {
+    const { m } = await momentWithNotes();
+    const target = (await get<Note[]>(U.hawksCoach, `/moments/${m.id}/notes`)).body.find((n) => n.audience !== "team")!;
+    const targetId = (target.audience as { playerId: string }).playerId;
+    const teammate = targetId === "p-hawks-2" ? "p-hawks-3" : "p-hawks-2";
+
+    const forTarget = await get<Note[]>(targetId, `/moments/${m.id}/notes`);
+    expect(forTarget.body.some((n) => n.id === target.id)).toBe(true);
+    const forTeammate = await get<Note[]>(teammate, `/moments/${m.id}/notes`);
+    expect(forTeammate.body.some((n) => n.id === target.id)).toBe(false);
+    expect(forTeammate.body.some((n) => n.audience === "team")).toBe(true);
+  });
+
+  it("notesToPlayers off hides all notes from players but not coaches", async () => {
+    const { m } = await momentWithNotes();
+    await call(U.admin, "PUT", "/config/t-hawks", { features: { notesToPlayers: false } });
+    expect((await get<Note[]>(U.hawksPlayer, `/moments/${m.id}/notes`)).body).toEqual([]);
+    expect((await get<Note[]>(U.hawksCoach, `/moments/${m.id}/notes`)).body.length).toBeGreaterThan(0);
+  });
+});
+
+describe("stats", () => {
+  it("players see only their own stats, and only when the toggle is on", async () => {
+    expect((await get(U.hawksPlayer, `/players/${U.hawksPlayer}/stats`)).status).toBe(200);
+    expect((await get(U.hawksPlayer, `/players/p-hawks-2/stats`)).status).toBe(403);
+    await call(U.admin, "PUT", "/config/t-hawks", { features: { playerStats: false } });
+    expect((await get(U.hawksPlayer, `/players/${U.hawksPlayer}/stats`)).status).toBe(403);
+    expect((await get(U.hawksCoach, `/players/p-hawks-2/stats`)).status).toBe(200);
+    expect((await get(U.wavesCoach, `/players/p-hawks-2/stats`)).status).toBe(403);
+  });
+});
+
+describe("admin-only", () => {
+  it("only admins change config or manage teams", async () => {
+    for (const who of [U.hawksPlayer, U.hawksCoach]) {
+      expect((await call(who, "PUT", "/config/global", { playerMomentTypes: [] })).status).toBe(403);
+      expect((await call(who, "POST", "/teams", { name: "X" })).status).toBe(403);
+      expect((await get(who, "/audit")).status).toBe(403);
+    }
+  });
+});

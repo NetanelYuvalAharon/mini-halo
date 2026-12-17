@@ -1,0 +1,19 @@
+{
+  "name": "mini-halo",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @halo/server seed && concurrently -n api,admin,halo -c blue,magenta,green \"pnpm --filter @halo/server dev\" \"pnpm --filter @halo/admin dev\" \"pnpm --filter @halo/halo dev\"",
+    "seed": "pnpm --filter @halo/server seed --force",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["better-sqlite3", "esbuild"]
+  }
+}
