@@ -10,6 +10,11 @@ import {
 } from "@halo/ui";
 import { api, useSession } from "../session";
 import { usePeople, useTeamNames } from "../useTeamNames";
+import { useTimelineKeys } from "../useTimelineKeys";
+
+const Kbd = ({ children }: { children: string }) => (
+  <kbd className="rounded border bg-muted px-1 font-mono text-[11px] text-foreground">{children}</kbd>
+);
 
 export function GamePage() {
   const { gameId = "" } = useParams();
@@ -38,11 +43,30 @@ export function GamePage() {
   const selectedId = params.get("m");
   const selected = moments.data?.find((m) => m.id === selectedId) ?? null;
 
-  const seek = (m: Moment) => {
+  const seek = (m: Moment, play = true) => {
     setParams({ m: m.id }, { replace: true }); // deep link: /games/g-1?m=m-12
     const v = videoRef.current;
-    if (v) { v.currentTime = m.startSec; void v.play().catch(() => {}); }
+    if (v) { v.currentTime = m.startSec; if (play) void v.play().catch(() => {}); }
   };
+
+  // j / k step through the list (keeping play/pause as it is), space toggles playback.
+  const list = moments.data ?? [];
+  const selectedIndex = list.findIndex((m) => m.id === selectedId);
+  useTimelineKeys({
+    count: list.length,
+    selectedIndex,
+    select: (i) => {
+      const v = videoRef.current;
+      seek(list[i], !!v && !v.paused);
+      document.querySelector(`[data-timeline-item="${list[i].id}"]`)?.scrollIntoView({ block: "nearest" });
+    },
+    togglePlay: () => {
+      const v = videoRef.current;
+      if (!v) return;
+      if (v.paused) void v.play().catch(() => {});
+      else v.pause();
+    },
+  });
 
   // deep link: seek once the video and moments are ready
   const didDeepLink = useRef(false);
@@ -89,6 +113,7 @@ export function GamePage() {
               <button
                 key={m.id}
                 role="listitem"
+                data-timeline-item={m.id}
                 aria-current={m.id === selectedId || undefined}
                 className={cn(
                   "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-2 text-left text-sm transition-colors hover:bg-accent/60",
@@ -105,6 +130,9 @@ export function GamePage() {
             ))}
             {moments.data?.length === 0 && <Muted className="p-4">No moments match.</Muted>}
           </div>
+          <p className="hidden px-4 pb-3 text-xs text-muted-foreground md:block" aria-hidden>
+            <Kbd>j</Kbd> / <Kbd>k</Kbd> next / previous · <Kbd>space</Kbd> play / pause
+          </p>
         </Card>
       </div>
       {isCoach && <GameSummary gameId={g.id} />}
