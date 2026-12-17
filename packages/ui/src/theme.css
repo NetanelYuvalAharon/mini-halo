@@ -1,0 +1,72 @@
+/* Shared Tailwind v4 theme for Halo and Admin, using shadcn/ui's token names.
+   --brand is set at runtime from the team's Admin branding; --primary follows it,
+   so every primary button, focus ring and active nav item picks up the team colour. */
+@import "tailwindcss";
+@source "./";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --brand: #2563eb;
+  --radius: 0.625rem;
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: var(--brand);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.52 0 0);
+  --accent: color-mix(in oklab, var(--brand) 10%, white);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.88 0 0);
+  --ring: color-mix(in oklab, var(--brand) 60%, white);
+}
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground antialiased; }
+  video { @apply w-full bg-black aspect-video; }
+}
+
+/* Moment-type chip colours (see CLAUDE.md "Adding a moment type"). Keyed by data-moment. */
+@layer components {
+  [data-moment="made_shot"] { @apply bg-emerald-100 text-emerald-900 border-emerald-200; }
+  [data-moment="assist"] { @apply bg-sky-100 text-sky-900 border-sky-200; }
+  [data-moment="rebound"] { @apply bg-amber-100 text-amber-900 border-amber-200; }
+  [data-status="fixed"] { @apply bg-violet-100 text-violet-900 border-violet-200; }
+  [data-status="wrong"] { @apply bg-red-100 text-red-900 border-red-200; }
+}

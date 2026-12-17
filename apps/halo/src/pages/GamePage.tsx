@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, ExternalLink, RotateCcw, Send, XCircle } from "lucide-react";
 import { MOMENT_TYPES, type Game, type Moment, type MomentType, type Note, type User } from "@halo/shared";
 import { fmtTime, MOMENT_LABEL } from "@halo/shared/client";
+import {
+  Button, buttonVariants, Card, CardContent, CardHeader, CardTitle, ErrorText, Input, MomentChip, Muted, NativeSelect, StatusChip,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn,
+} from "@halo/ui";
 import { api, useSession } from "../session";
 import { usePeople, useTeamNames } from "../useTeamNames";
 
@@ -47,51 +52,60 @@ export function GamePage() {
     videoRef.current.currentTime = selected.startSec;
   }, [selected]);
 
-  if (game.error) return <div className="card error">{(game.error as Error).message}</div>;
-  if (!game.data) return <div className="muted">Loading…</div>;
+  if (game.error) return <Card><CardContent><ErrorText>{(game.error as Error).message}</ErrorText></CardContent></Card>;
+  if (!game.data) return <Muted>Loading…</Muted>;
   const g = game.data;
 
   return (
-    <div className="stack">
-      <div className="row">
-        <Link to="/games" className="muted">← Games</Link>
-        <h2 style={{ margin: 0 }}>{teamName(g.homeTeamId)} {g.score[0]} – {g.score[1]} {teamName(g.awayTeamId)}</h2>
-        <span className="muted">{new Date(g.date).toLocaleDateString()}</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link to="/games" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft />Games</Link>
+        <h1 className="text-xl font-semibold tracking-tight">
+          {teamName(g.homeTeamId)} <span className="tabular-nums">{g.score[0]} – {g.score[1]}</span> {teamName(g.awayTeamId)}
+        </h1>
+        <span className="text-sm text-muted-foreground">{new Date(g.date).toLocaleDateString()}</span>
       </div>
-      <div className="grid2">
-        <div className="stack">
-          <video ref={videoRef} src={g.videoUrl} controls preload="metadata" />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+        <div className="flex flex-col gap-4">
+          <video ref={videoRef} src={g.videoUrl} controls preload="metadata" className="rounded-xl" />
           {selected && <MomentDetail moment={selected} videoUrl={g.videoUrl} people={byId} players={players} />}
         </div>
-        <div className="card stack">
-          <div className="row">
-            <strong style={{ flex: 1 }}>Moments {moments.data && <span className="muted small">({moments.data.length})</span>}</strong>
-            <select value={type} onChange={(e) => setType(e.target.value as MomentType | "")} aria-label="Filter by type">
+        <Card className="gap-3 pb-0">
+          <CardHeader>
+            <CardTitle>Moments {moments.data && <span className="text-sm font-normal text-muted-foreground">({moments.data.length})</span>}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <NativeSelect value={type} onChange={(e) => setType(e.target.value as MomentType | "")} aria-label="Filter by type" className="flex-1">
               <option value="">All types</option>
               {typeOptions.map((t) => <option key={t} value={t}>{MOMENT_LABEL[t]}</option>)}
-            </select>
-            <select value={playerId} onChange={(e) => setPlayerId(e.target.value)} aria-label="Filter by player">
+            </NativeSelect>
+            <NativeSelect value={playerId} onChange={(e) => setPlayerId(e.target.value)} aria-label="Filter by player" className="flex-1">
               <option value="">All players</option>
               {players.map((p) => <option key={p.id} value={p.id}>#{p.jersey} {p.name}</option>)}
-            </select>
-          </div>
-          <div className="list" role="list">
+            </NativeSelect>
+          </CardContent>
+          <div className="max-h-[60vh] overflow-auto border-t" role="list">
             {moments.data?.map((m) => (
               <button
                 key={m.id}
                 role="listitem"
-                className={`list-item ${m.id === selectedId ? "active" : ""} ${m.status === "wrong" ? "wrong" : ""}`}
+                aria-current={m.id === selectedId || undefined}
+                className={cn(
+                  "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-2 text-left text-sm transition-colors hover:bg-accent/60",
+                  m.id === selectedId && "border-l-primary bg-accent",
+                  m.status === "wrong" && "line-through opacity-50",
+                )}
                 onClick={() => seek(m)}
               >
-                <span className="small muted" style={{ width: 40 }}>{fmtTime(m.startSec)}</span>
-                <span className={`chip ${m.type}`}>{MOMENT_LABEL[m.type]}</span>
-                <span style={{ flex: 1 }}>{m.playerId ? byId.get(m.playerId)?.name ?? "?" : "Unassigned"}</span>
-                {m.status !== "auto" && <span className={`chip ${m.status}`}>{m.status}</span>}
+                <span className="w-10 text-xs tabular-nums text-muted-foreground">{fmtTime(m.startSec)}</span>
+                <MomentChip type={m.type} label={MOMENT_LABEL[m.type]} />
+                <span className="flex-1 truncate">{m.playerId ? byId.get(m.playerId)?.name ?? "?" : "Unassigned"}</span>
+                {m.status !== "auto" && <StatusChip status={m.status} />}
               </button>
             ))}
-            {moments.data?.length === 0 && <p className="muted">No moments match.</p>}
+            {moments.data?.length === 0 && <Muted className="p-4">No moments match.</Muted>}
           </div>
-        </div>
+        </Card>
       </div>
       {isCoach && <GameSummary gameId={g.id} />}
     </div>
@@ -106,22 +120,26 @@ function MomentDetail({ moment, videoUrl, people, players }: { moment: Moment; v
   const assist = moment.assistById ? people.get(moment.assistById) : null;
 
   return (
-    <div className="card stack">
-      <div className="row">
-        <span className={`chip ${moment.type}`}>{MOMENT_LABEL[moment.type]}</span>
+    <Card>
+      <CardHeader>
+        <MomentChip type={moment.type} label={MOMENT_LABEL[moment.type]} />
         <strong>{scorer?.name ?? "Unassigned"}</strong>
-        {assist && <span className="muted">assist: {assist.name}</span>}
-        <span className="muted small">{fmtTime(moment.startSec)}</span>
+        {assist && <span className="text-sm text-muted-foreground">assist: {assist.name}</span>}
+        <span className="flex-1 text-xs tabular-nums text-muted-foreground">{fmtTime(moment.startSec)}</span>
         {config.features.clipDownload && (
           // Stand-in: a media-fragment link to the clip range. A real build would cut the clip server-side.
-          <a className="btn" href={`${videoUrl}#t=${moment.startSec},${moment.endSec}`} target="_blank" rel="noreferrer">
-            Open clip
+          <a className={buttonVariants({ variant: "outline", size: "sm" })} href={`${videoUrl}#t=${moment.startSec},${moment.endSec}`} target="_blank" rel="noreferrer">
+            <ExternalLink />Open clip
           </a>
         )}
-      </div>
-      {isCoach && <FixMoment moment={moment} players={players} />}
-      {showNotes && <Notes moment={moment} people={people} players={players} />}
-    </div>
+      </CardHeader>
+      {(isCoach || showNotes) && (
+        <CardContent className="flex flex-col gap-4">
+          {isCoach && <FixMoment moment={moment} players={players} />}
+          {showNotes && <Notes moment={moment} people={people} players={players} />}
+        </CardContent>
+      )}
+    </Card>
   );
 }
 
@@ -132,19 +150,19 @@ function FixMoment({ moment, players }: { moment: Moment; players: User[] }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["moments", moment.gameId] }),
   });
   return (
-    <div className="row small">
-      <strong>Fix:</strong>
-      <select value={moment.type} onChange={(e) => fix.mutate({ type: e.target.value as MomentType })} aria-label="Moment type">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted p-3">
+      <span className="text-sm font-medium">Fix</span>
+      <NativeSelect value={moment.type} onChange={(e) => fix.mutate({ type: e.target.value as MomentType })} aria-label="Moment type" className="h-8">
         {MOMENT_TYPES.map((t) => <option key={t} value={t}>{MOMENT_LABEL[t]}</option>)}
-      </select>
-      <select value={moment.playerId ?? ""} onChange={(e) => fix.mutate({ playerId: e.target.value || null })} aria-label="Player">
+      </NativeSelect>
+      <NativeSelect value={moment.playerId ?? ""} onChange={(e) => fix.mutate({ playerId: e.target.value || null })} aria-label="Player" className="h-8">
         <option value="">Unassigned</option>
         {players.map((p) => <option key={p.id} value={p.id}>#{p.jersey} {p.name}</option>)}
-      </select>
+      </NativeSelect>
       {moment.status === "wrong"
-        ? <button className="btn" onClick={() => fix.mutate({ status: "fixed" })}>Restore</button>
-        : <button className="btn" onClick={() => fix.mutate({ status: "wrong" })}>Mark wrong</button>}
-      {fix.error && <span className="error">{(fix.error as Error).message}</span>}
+        ? <Button variant="outline" size="sm" onClick={() => fix.mutate({ status: "fixed" })}><RotateCcw />Restore</Button>
+        : <Button variant="outline" size="sm" onClick={() => fix.mutate({ status: "wrong" })}><XCircle />Mark wrong</Button>}
+      {fix.error && <ErrorText>{(fix.error as Error).message}</ErrorText>}
     </div>
   );
 }
@@ -161,24 +179,26 @@ function Notes({ moment, people, players }: { moment: Moment; people: Map<string
   });
 
   return (
-    <div className="stack">
-      <strong className="small">Coach notes</strong>
-      {notes.data?.length === 0 && <span className="muted small">No notes.</span>}
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold">Coach notes</h3>
+      {notes.data?.length === 0 && <Muted>No notes.</Muted>}
       {notes.data?.map((n) => (
-        <div key={n.id} className="small">
-          <strong>{people.get(n.authorId)?.name ?? "Coach"}</strong>{" "}
-          <span className="muted">→ {n.audience === "team" ? "team" : people.get(n.audience.playerId)?.name}</span>
+        <div key={n.id} className="rounded-lg border bg-background px-3 py-2 text-sm">
+          <div className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">{people.get(n.authorId)?.name ?? "Coach"}</span>
+            {" → "}{n.audience === "team" ? "team" : people.get(n.audience.playerId)?.name}
+          </div>
           <div>{n.text}</div>
         </div>
       ))}
       {user.role === "coach" && (
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) add.mutate(); }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a note…" style={{ flex: 1 }} aria-label="Note" />
-          <select value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Share with">
+        <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) add.mutate(); }}>
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a note…" className="min-w-48 flex-1" aria-label="Note" />
+          <NativeSelect value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Share with">
             <option value="team">Whole team</option>
             {players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          <button className="btn primary" disabled={add.isPending}>Add</button>
+          </NativeSelect>
+          <Button disabled={add.isPending}><Send />Add</Button>
         </form>
       )}
     </div>
@@ -192,18 +212,28 @@ function GameSummary({ gameId }: { gameId: string }) {
     queryFn: () => api.get<{ teamId: string; players: Row[] }[]>(`/games/${gameId}/summary`),
   });
   return (
-    <div className="card">
-      <h3>Per-player summary</h3>
-      {summary.data?.map((t) => (
-        <table key={t.teamId}>
-          <thead><tr><th>#</th><th>Player</th><th>Made shots</th><th>Assists</th><th>Rebounds</th></tr></thead>
-          <tbody>
-            {t.players.map((r) => (
-              <tr key={r.player.id}><td>{r.player.jersey}</td><td>{r.player.name}</td><td>{r.madeShots}</td><td>{r.assists}</td><td>{r.rebounds}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      ))}
-    </div>
+    <Card>
+      <CardHeader><CardTitle>Per-player summary</CardTitle></CardHeader>
+      <CardContent>
+        {summary.data?.map((t) => (
+          <Table key={t.teamId}>
+            <TableHeader>
+              <TableRow><TableHead>#</TableHead><TableHead>Player</TableHead><TableHead className="text-right">Made shots</TableHead><TableHead className="text-right">Assists</TableHead><TableHead className="text-right">Rebounds</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {t.players.map((r) => (
+                <TableRow key={r.player.id}>
+                  <TableCell className="text-muted-foreground tabular-nums">{r.player.jersey}</TableCell>
+                  <TableCell className="font-medium">{r.player.name}</TableCell>
+                  <TableCell className="text-right tabular-nums">{r.madeShots}</TableCell>
+                  <TableCell className="text-right tabular-nums">{r.assists}</TableCell>
+                  <TableCell className="text-right tabular-nums">{r.rebounds}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ))}
+      </CardContent>
+    </Card>
   );
 }

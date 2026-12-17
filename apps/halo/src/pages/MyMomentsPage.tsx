@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import type { Game, Moment } from "@halo/shared";
 import { fmtTime, MOMENT_LABEL } from "@halo/shared/client";
+import { Button, Card, CardContent, CardHeader, CardTitle, MomentChip, Muted, cn } from "@halo/ui";
 import { api } from "../session";
 import { useTeamNames } from "../useTeamNames";
 
@@ -38,34 +40,45 @@ export function MyMomentsPage() {
     return () => { v.removeEventListener("timeupdate", onTime); v.removeEventListener("loadedmetadata", start); };
   }, [current, autoplay, i, list.length]);
 
-  if (q.isLoading) return <p className="muted">Loading…</p>;
-  if (!current) return <div className="card">No moments yet.</div>;
+  if (q.isLoading) return <Muted>Loading…</Muted>;
+  if (!current) return <Card><CardContent><Muted>No moments yet.</Muted></CardContent></Card>;
 
   return (
-    <div className="grid2">
-      <div className="stack">
-        <video ref={video} src={current.game.videoUrl} controls preload="metadata" />
-        <div className="row">
-          <button className="btn" disabled={i === 0} onClick={() => setI(i - 1)}>← Prev</button>
-          <button className="btn primary" onClick={() => { setAutoplay(true); void video.current?.play(); }}>▶ Play reel</button>
-          <button className="btn" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>Next →</button>
-          <span className="muted small">Clip {i + 1} of {list.length}</span>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+      <div className="flex flex-col gap-3">
+        <video ref={video} src={current.game.videoUrl} controls preload="metadata" className="rounded-xl" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft />Prev</Button>
+          <Button onClick={() => { setAutoplay(true); void video.current?.play(); }}><Play />Play reel</Button>
+          <Button variant="outline" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>Next<ChevronRight /></Button>
+          <span className="text-sm text-muted-foreground">Clip {i + 1} of {list.length}</span>
         </div>
       </div>
-      <div className="card stack">
-        <strong>My moments</strong>
-        <div className="list">
+      <Card className="gap-3 pb-0">
+        <CardHeader><CardTitle>My moments</CardTitle></CardHeader>
+        <div className="max-h-[60vh] overflow-auto border-t">
           {list.map((m, idx) => (
-            <button key={m.id} className={`list-item ${idx === i ? "active" : ""}`} onClick={() => setI(idx)}>
-              <span className={`chip ${m.type}`}>{MOMENT_LABEL[m.type]}</span>
-              <span style={{ flex: 1 }} className="small">
-                vs {teamName(m.game.homeTeamId === m.teamId ? m.game.awayTeamId : m.game.homeTeamId)} · {fmtTime(m.startSec)}
+            <button
+              key={m.id}
+              aria-current={idx === i || undefined}
+              className={cn(
+                "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-2 text-left text-sm transition-colors hover:bg-accent/60",
+                idx === i && "border-l-primary bg-accent",
+              )}
+              onClick={() => setI(idx)}
+            >
+              <MomentChip type={m.type} label={MOMENT_LABEL[m.type]} />
+              <span className="flex-1 truncate">
+                vs {teamName(m.game.homeTeamId === m.teamId ? m.game.awayTeamId : m.game.homeTeamId)}{" "}
+                <span className="text-xs tabular-nums text-muted-foreground">· {fmtTime(m.startSec)}</span>
               </span>
-              <Link to={`/games/${m.gameId}?m=${m.id}`} className="small muted" onClick={(e) => e.stopPropagation()}>game</Link>
+              <Link to={`/games/${m.gameId}?m=${m.id}`} className="text-xs text-muted-foreground underline-offset-4 hover:underline" onClick={(e) => e.stopPropagation()}>
+                game
+              </Link>
             </button>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

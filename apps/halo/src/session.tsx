@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createApi, staleKeys } from "@halo/shared/client";
 import type { EffectiveConfig, Team, User } from "@halo/shared";
+import { Button, ErrorText, Muted } from "@halo/ui";
 
 export const api = createApi("halo.token");
 
@@ -48,8 +49,14 @@ export function SessionProvider({ children, onSignOut }: { children: ReactNode; 
     document.title = team ? `${team.name} · Halo` : "Halo";
   }, [team]);
 
-  if (me.error) return <div className="page error">Could not load session: {(me.error as Error).message} <button className="btn" onClick={onSignOut}>Sign out</button></div>;
-  if (!me.data || !team || !config.data) return <div className="page muted">Loading…</div>;
+  if (me.error)
+    return (
+      <div className="flex items-center gap-3 p-5">
+        <ErrorText>Could not load session: {(me.error as Error).message}</ErrorText>
+        <Button variant="outline" size="sm" onClick={onSignOut}>Sign out</Button>
+      </div>
+    );
+  if (!me.data || !team || !config.data) return <Muted className="p-5">Loading…</Muted>;
 
   return (
     <Ctx.Provider
