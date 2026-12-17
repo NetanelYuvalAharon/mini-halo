@@ -1,4 +1,4 @@
-// Deterministic seed: 3 teams, 6 games (4 per team), ~50 moments per game.
+// Deterministic seed: 3 teams, 24 games (16 per team), ~48 moments per game.
 // Three teams (not two) so "another team's game" is testable: every team has games it is NOT in.
 import type { DB } from "./db";
 
@@ -32,7 +32,20 @@ const GAMES: [string, string, string, string][] = [
   ["g-4", "t-waves", "t-lions", "2026-11-01"],
   ["g-5", "t-lions", "t-waves", "2026-11-15"],
   ["g-6", "t-waves", "t-hawks", "2026-11-29"],
+  // Earlier in the season: 18 more games (24 total, 16 per team) so Admin is shown at the
+  // spec's "20+ games" scale. Appended after g-1..g-6 so the rng gives those the same moments.
+  ...earlierSeason(),
 ];
+
+function earlierSeason(): [string, string, string, string][] {
+  const pairs = [["t-hawks", "t-waves"], ["t-lions", "t-hawks"], ["t-waves", "t-lions"]];
+  return Array.from({ length: 18 }, (_, i) => {
+    const [a, b] = pairs[i % 3];
+    const [home, away] = Math.floor(i / 3) % 2 ? [b, a] : [a, b];
+    const day = new Date(Date.UTC(2026, 3, 5 + i * 9)); // every 9 days from 5 Apr 2026
+    return [`g-${7 + i}`, home, away, day.toISOString().slice(0, 10)];
+  });
+}
 
 export function seed(db: DB) {
   const rand = rng(42);

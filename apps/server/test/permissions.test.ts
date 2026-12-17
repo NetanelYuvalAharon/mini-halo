@@ -7,9 +7,15 @@ import { seed, SEED_USERS as U } from "../src/seed";
 import { createApp } from "../src/app";
 
 let app: ReturnType<typeof createApp>["app"];
+let db: ReturnType<typeof createDb>;
+// Expected counts come from the seeded data, so growing the seed never breaks these checks.
+const gameCount = (teamId?: string) =>
+  (teamId
+    ? db.prepare("SELECT COUNT(*) n FROM games WHERE home_team_id = ? OR away_team_id = ?").get(teamId, teamId)
+    : db.prepare("SELECT COUNT(*) n FROM games").get()) as { n: number };
 
 beforeEach(() => {
-  const db = createDb(":memory:");
+  db = createDb(":memory:");
   seed(db);
   app = createApp(db).app;
 });
@@ -38,7 +44,7 @@ describe("auth", () => {
 describe("games", () => {
   it("a player lists only their own team's games", async () => {
     const { body } = await get<Game[]>(U.hawksPlayer, "/games");
-    expect(body.length).toBe(4);
+    expect(body.length).toBe(gameCount("t-hawks").n);
     expect(body.every((g) => g.homeTeamId === "t-hawks" || g.awayTeamId === "t-hawks")).toBe(true);
   });
 
@@ -49,7 +55,7 @@ describe("games", () => {
   });
 
   it("admin sees all games", async () => {
-    expect((await get<Game[]>(U.admin, "/games")).body.length).toBe(6);
+    expect((await get<Game[]>(U.admin, "/games")).body.length).toBe(gameCount().n);
   });
 });
 
