@@ -36,7 +36,7 @@ Sign-in is mocked: pick a user from the list. The API still loads that user and 
 | Coach Michal | `c-waves` | coach, Haifa Waves |
 | Omer Waves | `p-waves-1` | player, Haifa Waves |
 
-3 teams, 6 players each, 6 games (4 per team), ~63 moments per game, all on one public sample video.
+3 teams, 6 players each, 24 games (16 per team), ~63 moments per game (about 1,500 in all), all on one public sample video. That is the spec's "20+ games and 200+ moments" scale, so Admin's speed can be shown, not claimed. The six most recent games (`g-1`…`g-6`) are the ones the tests and the demo use.
 
 **Try it with curl** (a player asking for another team's game):
 
@@ -81,7 +81,10 @@ All rules are in `apps/server/src/policy.ts`. Moment visibility is turned into S
 - **Coach fixes:** limited to player, type, assist and status. Changing the clip time is admin-only. A coach edit sets status `fixed` and `fixedBy`.
 - **Assists:** the seed tags a pass as its own `assist` moment (as a detection pipeline would), and also sets `assistById` on the made shot. Stats count `assist` moments.
 - **Stats for players:** counts for types the Admin hid come back as `null`.
-- **Branding** lives on the team (name, colour, logo). Config holds moment types and feature toggles.
+- **Branding** lives on the team (name, colour, logo). Config holds moment types and feature toggles. There is no global branding default: a team always has a name and colour (required when it's created), so a fallback would never be used.
+- **Coach notes for players** ("Own, if the toggle is on"): with `notesToPlayers` on, a player reads notes shared with the whole team and notes addressed to them, on any moment of their team they can see. A note to one player is never shown to teammates. With the toggle off, players get no notes from the API at all; coaches always do.
+- **Roles are per user, not per team.** "Invite a user to a team" adds an existing player or coach to the team in their current role. Being a player on one team and a coach on another would need a role on each membership; that touches every permission rule, so it's listed under next steps rather than half-done.
+- **Clip download toggle** hides the clip link in Halo. It isn't enforced by the API because there is nothing to enforce: the clip is a time range of the game video, which the player can already watch. With real server-side clipping, the clip endpoint would check the toggle in `policy.ts`.
 - **Model changes** from the suggested model: `endSec` (reels, clips), `updatedAt` on moments, `createdAt` on notes, `position` on users, memberships as a table, plus an `audit` table.
 - **Clip download** is a media-fragment link to the clip range. Real clipping needs a server-side job.
 - **Why Hono:** small, TypeScript-first, built-in SSE helper, `app.request()` lets tests run without a server.
@@ -89,11 +92,29 @@ All rules are in `apps/server/src/policy.ts`. Moment visibility is turned into S
 - **Native `<select>` instead of shadcn's Radix Select:** accessible, gives phones the OS picker, and tests can `selectOption` directly. The rest follows shadcn/ui (copied components in `packages/ui`, its token names, CVA variants).
 - **Mobile:** Halo only (players watch on phones). Admin is a desktop control plane; its tables scroll horizontally on small screens.
 
-## Cut / next
+## Nice-to-haves: what I picked and why
 
-- [x] shadcn/ui pass, mobile layout, keyboard shortcuts on the timeline
-- [ ] CSV import and bulk edit in Admin; virtualised tables beyond a few hundred rows
+All must-haves were done first. Then, on purpose:
+
+| Picked | Why |
+|---|---|
+| Live updates, no reload (SSE) | It is the core promise ("change a setting and show it land in Halo"). Events carry ids only, so it reuses the checked endpoints and adds no new data path to secure. |
+| Permission tests | Permissions are the main requirement; tests that call the API as each role are the cheapest proof. |
+| Audit trail | Nearly free: every write already goes through `mutate()`, which writes the audit row in the same transaction. |
+| Deep link to a moment (`?m=`) | Small, and makes "look at this moment" shareable between coach and player. |
+| Auto-playing reel | "My moments" is the player's main feature; a reel is what makes it worth opening. |
+| Per-player summary, notes to the whole team | Coaches' main jobs after a game; both fell out of queries we already had. |
+| shadcn/ui pass | The brief says Halo is "where we expect the most care". A shared `packages/ui` keeps both apps consistent, and team branding flows into `--primary`. |
+| Mobile layout (Halo) | Players watch on phones; a sticky video with the list underneath is the layout that matters most. |
+| Keyboard shortcuts | Coaches reviewing 60+ moments a game; j/k + space is the fastest way through. |
+| e2e test + CI | The e2e test proves the live Admin→Halo flow in a real browser, the one thing unit tests can't. CI runs it, typecheck and tests on every push. |
+
+**Cut, and why:**
+- CSV import and bulk edit: real work (parsing, validation, partial failures) that doesn't change what the demo proves. First item for an Admin/data-ops owner (see TEAM-PLAN.md).
+- Roles per membership (player on one team, coach on another): touches every permission rule; needs its own change with tests.
+- Share link for the reel, accessibility audit, deployed URL: presenting runs locally, and the deep link covers most of the sharing need.
+
+**Next:**
 - [ ] optimistic updates + conflict check on `updatedAt`
-- [x] e2e test (Playwright) of the Admin→Halo live flow
-- [x] CI (GitHub Actions: typecheck + test, and e2e in a parallel job; traces uploaded on failure)
+- [ ] server-side pagination/virtualised tables past a few thousand rows
 - [ ] real auth (signed session / JWT with role claims), Postgres, Redis pub/sub behind `events.ts`
