@@ -80,6 +80,19 @@ CREATE TABLE IF NOT EXISTS audit (
 CREATE INDEX IF NOT EXISTS audit_at ON audit(at DESC);
 `;
 
+// Children first so foreign keys never block a drop.
+const TABLES = ["audit", "config", "notes", "moments", "games", "memberships", "users", "teams"];
+
+/** Empty the database in place (drop + recreate every table) in one transaction. */
+export function resetDb(db: DB) {
+  db.pragma("foreign_keys = OFF");
+  db.transaction(() => {
+    for (const t of TABLES) db.exec(`DROP TABLE IF EXISTS ${t}`);
+    db.exec(SCHEMA);
+  })();
+  db.pragma("foreign_keys = ON");
+}
+
 export function createDb(file = ":memory:"): DB {
   const db = new Database(file);
   db.pragma("journal_mode = WAL");

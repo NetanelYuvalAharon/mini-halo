@@ -4,7 +4,7 @@ An Admin panel and a Halo app sharing one API. Config saved in Admin reaches ope
 
 ## Run
 
-Requires Node 20+ and pnpm (`corepack enable` if you don't have it).
+Requires Node 20+ and pnpm 10 (`corepack enable` on Node ≤24; Node 25+ no longer ships corepack, so use `npm i -g pnpm@10`).
 
 ```bash
 pnpm install && pnpm dev
