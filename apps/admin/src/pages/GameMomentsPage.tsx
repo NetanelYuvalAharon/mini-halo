@@ -74,7 +74,8 @@ export function GameMomentsPage() {
                 <TableRow key={m.id} data-moment-row={m.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Input type="number" step={0.1} defaultValue={m.startSec} className={`${cell} w-20`} aria-label="Start seconds"
+                      {/* Uncontrolled so typing is not interrupted; keyed on the value so a live update (another admin, a refetch) replaces it */}
+                      <Input key={m.startSec} type="number" step={0.1} defaultValue={m.startSec} className={`${cell} w-20`} aria-label="Start seconds"
                         onBlur={(e) => +e.target.value !== m.startSec && update.mutate({ id: m.id, startSec: +e.target.value, endSec: +e.target.value + 8 })} />
                       <span className="text-xs tabular-nums text-muted-foreground">{fmtTime(m.startSec)}</span>
                     </div>
