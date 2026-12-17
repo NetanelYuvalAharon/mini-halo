@@ -34,7 +34,7 @@ Sign-in is mocked: pick a user from the list. The API still loads that user and 
 | Coach Avi | `c-hawks` | coach, Tel Aviv Hawks |
 | Noa Hawks | `p-hawks-1` | player, Tel Aviv Hawks |
 | Coach Michal | `c-waves` | coach, Haifa Waves |
-| Omer Waves | `p-waves-1` | player, Haifa Waves |
+| Tal Waves | `p-waves-1` | player, Haifa Waves |
 
 3 teams, 6 players each, 24 games (16 per team), ~63 moments per game (about 1,500 in all), all on one public sample video. That is the spec's "20+ games and 200+ moments" scale, so Admin's speed can be shown, not claimed. The six most recent games (`g-1`…`g-6`) are the ones the tests and the demo use.
 
