@@ -1,4 +1,6 @@
 import Database from "better-sqlite3";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 
 export type DB = Database.Database;
 
@@ -94,6 +96,7 @@ export function resetDb(db: DB) {
 }
 
 export function createDb(file = ":memory:"): DB {
+  if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true }); // HALO_DB may point into a fresh folder
   const db = new Database(file);
   db.pragma("journal_mode = WAL");
   db.exec(SCHEMA);

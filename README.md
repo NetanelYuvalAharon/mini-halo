@@ -16,7 +16,11 @@ pnpm install && pnpm dev
 | Admin | http://localhost:5174 |
 | API | http://localhost:3001/api |
 
-`pnpm test` runs the permission tests. `pnpm seed` resets the database.
+`pnpm test` runs the unit and permission tests. `pnpm seed` resets the database (works while `pnpm dev` is running).
+
+`pnpm e2e` runs the Playwright test that proves an Admin config change reaches an open Halo tab with no reload. It starts its own API and apps on ports 3101/5273/5274 with a fresh database in `e2e/.data`, so it never touches your dev servers or data. First time: `pnpm exec playwright install chromium`.
+
+**Halo keyboard shortcuts** on a game: `j` / `k` next / previous moment, `space` play / pause.
 
 ### Seed users
 
@@ -80,11 +84,14 @@ All rules are in `apps/server/src/policy.ts`. Moment visibility is turned into S
 - **Clip download** is a media-fragment link to the clip range. Real clipping needs a server-side job.
 - **Why Hono:** small, TypeScript-first, built-in SSE helper, `app.request()` lets tests run without a server.
 - **Why SQLite:** real queries and transactions with zero setup.
+- **Native `<select>` instead of shadcn's Radix Select:** accessible, gives phones the OS picker, and tests can `selectOption` directly. The rest follows shadcn/ui (copied components in `packages/ui`, its token names, CVA variants).
+- **Mobile:** Halo only (players watch on phones). Admin is a desktop control plane; its tables scroll horizontally on small screens.
 
 ## Cut / next
 
-- [ ] shadcn/ui pass, mobile layout, keyboard shortcuts on the timeline
+- [x] shadcn/ui pass, mobile layout, keyboard shortcuts on the timeline
 - [ ] CSV import and bulk edit in Admin; virtualised tables beyond a few hundred rows
 - [ ] optimistic updates + conflict check on `updatedAt`
-- [ ] e2e test (Playwright) of the Admin→Halo live flow; CI
+- [x] e2e test (Playwright) of the Admin→Halo live flow
+- [ ] CI (test, typecheck, e2e)
 - [ ] real auth (signed session / JWT with role claims), Postgres, Redis pub/sub behind `events.ts`
