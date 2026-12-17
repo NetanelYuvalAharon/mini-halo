@@ -93,5 +93,5 @@ All rules are in `apps/server/src/policy.ts`. Moment visibility is turned into S
 - [ ] CSV import and bulk edit in Admin; virtualised tables beyond a few hundred rows
 - [ ] optimistic updates + conflict check on `updatedAt`
 - [x] e2e test (Playwright) of the Admin→Halo live flow
-- [ ] CI (test, typecheck, e2e)
+- [x] CI (GitHub Actions: typecheck + test, and e2e in a parallel job; traces uploaded on failure)
 - [ ] real auth (signed session / JWT with role claims), Postgres, Redis pub/sub behind `events.ts`
