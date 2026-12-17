@@ -24,6 +24,8 @@ From the Windows run and the UI work:
 - **"Space doesn't work" was the test browser, not the code.** In the browser pane, pressing space left the video paused. `video.play()` threw "no supported sources": that browser couldn't load the sample MP4. Instead of changing the handler, a spy on `play`/`pause` showed space toggled correctly and that `j` was ignored while a `<select>` had focus.
 - **An e2e that passed on its first run.** Green the first time is suspicious, so I made the code wrong on purpose: `staleKeys("config.changed")` returned `[]`. The test failed at the right line ("Expected 0 rebound rows, received 13"). Then I put the code back. Without that check the test might only have been passing by accident.
 
+- **A requirement that "passed" a name check but not a behaviour check.** The first gap review matched features to the spec by name and called "My moments" done. A second pass exercised it: an admin added a made shot with an assister, and the passer's My moments and assist count didn't move (52 → 52). The seed modelled an assist twice (an `assist` moment for the passer plus `assistById` on the shot), and only the seed created the first one. Fixed by linking the two with `assistOf` and keeping them in step in the write path, with tests that fail when the sync is switched off. Lesson: review against the spec by doing the user's action, not by finding a matching screen.
+
 ## Judgement calls the AI proposed and I kept
 - shadcn/ui components are copied into `packages/ui` (the shadcn model), shared by both apps. `--primary` follows the team's `--brand`, so Admin branding reaches every button and focus ring.
 - A styled native `<select>` instead of Radix Select: accessible, OS picker on phones, simpler tests.

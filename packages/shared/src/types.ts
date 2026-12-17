@@ -44,6 +44,7 @@ export interface Moment {
   status: MomentStatus;
   fixedBy?: string | null;
   updatedAt: string; // CHANGED: lets clients detect stale edits
+  assistOf?: string | null; // CHANGED: on an assist moment, the made shot it belongs to (kept in step by the API)
 }
 
 export type NoteAudience = "team" | { playerId: string };

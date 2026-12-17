@@ -10,6 +10,8 @@ Mini Halo: pnpm monorepo. `apps/server` (Hono + better-sqlite3), `apps/admin` an
 - Query keys use prefixes listed in `staleKeys()`: `me`, `teams`, `members`, `users`, `games`, `moments/<gameId>`, `myMoments`, `notes/<momentId>`, `stats`, `summary/<gameId>`, `config`.
 - Any new permission rule gets a test in `apps/server/test/permissions.test.ts`.
 
+- A made shot's assist is also an `assist` moment linked by `assistOf`. Any write that changes a moment's type, player, assister or status must call `syncAssist()` (`src/assists.ts`) inside the same `mutate()`.
+
 ## Adding a moment type
 1. Add it to `MOMENT_TYPES` in `packages/shared/src/types.ts` and a label in `MOMENT_LABEL` (`client.ts`).
 2. Add a chip colour (`[data-moment="<type>"]`) in `packages/ui/src/theme.css`. Stats/summary columns if relevant.

@@ -10,6 +10,7 @@ import {
   isAdmin, isCoach, isPlayer, momentRules, notFound, visibleTeamIds,
 } from "../policy";
 import { parseBody, type AppEnv, type Deps } from "../context";
+import { syncAssist } from "../assists";
 
 export function gameRoutes({ db, store, mutate }: Deps) {
   const r = new Hono<AppEnv>();
@@ -80,7 +81,9 @@ export function gameRoutes({ db, store, mutate }: Deps) {
           `INSERT INTO moments (id, game_id, team_id, type, start_sec, end_sec, player_id, assist_by_id, status, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'auto', ?)`,
         ).run(id, game.id, b.teamId, b.type, b.startSec, b.endSec ?? b.startSec + 8, b.playerId, b.assistById ?? null, new Date().toISOString());
-        return store.getMoment(id)!;
+        const created = store.getMoment(id)!;
+        syncAssist(db, created, user.id);
+        return created;
       },
       event: { type: "moment.changed", teamId: b.teamId, gameId: game.id, momentId: id },
     });
@@ -109,7 +112,9 @@ export function gameRoutes({ db, store, mutate }: Deps) {
           `UPDATE moments SET type = ?, start_sec = ?, end_sec = ?, player_id = ?, assist_by_id = ?, status = ?, fixed_by = ?, updated_at = ? WHERE id = ?`,
         ).run(next.type, next.startSec, next.endSec, next.playerId, next.assistById ?? null, next.status,
           next.status === "auto" ? null : user.id, new Date().toISOString(), before.id);
-        return store.getMoment(before.id)!;
+        const updated = store.getMoment(before.id)!;
+        syncAssist(db, updated, user.id);
+        return updated;
       },
       event: { type: "moment.changed", teamId: before.teamId, gameId: before.gameId, momentId: before.id },
     });

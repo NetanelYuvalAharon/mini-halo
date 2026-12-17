@@ -79,13 +79,13 @@ All rules are in `apps/server/src/policy.ts`. Moment visibility is turned into S
 - **Own team only:** players and coaches see only their team's moments in a game, not the opponent's.
 - **Wrong moments:** hidden from players, shown struck-through to coaches.
 - **Coach fixes:** limited to player, type, assist and status. Changing the clip time is admin-only. A coach edit sets status `fixed` and `fixedBy`.
-- **Assists:** the seed tags a pass as its own `assist` moment (as a detection pipeline would), and also sets `assistById` on the made shot. Stats count `assist` moments.
+- **Assists:** a pass is its own `assist` moment for the passer (as a detection pipeline would tag it), linked to the made shot by `assistOf`, and the shot also has `assistById`. "My moments" and stats count `assist` moments. The API keeps the pair in step in the same transaction (`apps/server/src/assists.ts`): adding or fixing a shot's assister creates or moves its assist moment; removing it, retyping the shot or marking it wrong marks the assist `wrong` (never deleted, since notes may point at it); fixing the assist moment itself updates the shot.
 - **Stats for players:** counts for types the Admin hid come back as `null`.
 - **Branding** lives on the team (name, colour, logo). Config holds moment types and feature toggles. There is no global branding default: a team always has a name and colour (required when it's created), so a fallback would never be used.
 - **Coach notes for players** ("Own, if the toggle is on"): with `notesToPlayers` on, a player reads notes shared with the whole team and notes addressed to them, on any moment of their team they can see. A note to one player is never shown to teammates. With the toggle off, players get no notes from the API at all; coaches always do.
 - **Roles are per user, not per team.** "Invite a user to a team" adds an existing player or coach to the team in their current role. Being a player on one team and a coach on another would need a role on each membership; that touches every permission rule, so it's listed under next steps rather than half-done.
 - **Clip download toggle** hides the clip link in Halo. It isn't enforced by the API because there is nothing to enforce: the clip is a time range of the game video, which the player can already watch. With real server-side clipping, the clip endpoint would check the toggle in `policy.ts`.
-- **Model changes** from the suggested model: `endSec` (reels, clips), `updatedAt` on moments, `createdAt` on notes, `position` on users, memberships as a table, plus an `audit` table.
+- **Model changes** from the suggested model: `endSec` (reels, clips), `updatedAt` on moments, `createdAt` on notes, `position` on users, `assistOf` on assist moments, memberships as a table, plus an `audit` table.
 - **Clip download** is a media-fragment link to the clip range. Real clipping needs a server-side job.
 - **Why Hono:** small, TypeScript-first, built-in SSE helper, `app.request()` lets tests run without a server.
 - **Why SQLite:** real queries and transactions with zero setup.

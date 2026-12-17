@@ -59,8 +59,8 @@ export function seed(db: DB) {
     "INSERT INTO games (id, home_team_id, away_team_id, date, home_score, away_score, video_url) VALUES (?, ?, ?, ?, ?, ?, ?)",
   );
   const insMoment = db.prepare(
-    `INSERT INTO moments (id, game_id, team_id, type, start_sec, end_sec, player_id, assist_by_id, status, fixed_by, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'auto', NULL, ?)`,
+    `INSERT INTO moments (id, game_id, team_id, type, start_sec, end_sec, player_id, assist_by_id, status, fixed_by, updated_at, assist_of)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'auto', NULL, ?, ?)`,
   );
   const insNote = db.prepare(
     "INSERT INTO notes (id, moment_id, author_id, text, audience_player_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -88,27 +88,30 @@ export function seed(db: DB) {
     let mid = 0;
     for (const [gid, home, away, date] of GAMES) {
       const score = { [home]: 0, [away]: 0 };
-      const moments: [string, string, number, string, string | null][] = []; // team, type, start, player, assist
+      type Seeded = { teamId: string; type: string; start: number; player: string; assist: string | null; shot?: Seeded; id?: string };
+      const moments: Seeded[] = [];
       for (const teamId of [home, away]) {
         for (let k = 0; k < 24; k++) {
           const start = Math.round((5 + rand() * (VIDEO_LENGTH_SEC - 20)) * 10) / 10;
           const player = pick(roster[teamId]);
           if (rand() < 0.55) {
             const assister = rand() < 0.6 ? pick(roster[teamId].filter((p) => p !== player)) : null;
-            moments.push([teamId, "made_shot", start, player, assister]);
+            const shot: Seeded = { teamId, type: "made_shot", start, player, assist: assister };
+            moments.push(shot);
             score[teamId] += rand() < 0.3 ? 3 : 2;
             // detection pipelines tag the pass as its own moment, at the same time
-            if (assister) moments.push([teamId, "assist", Math.max(0, start - 1.5), assister, null]);
+            if (assister) moments.push({ teamId, type: "assist", start: Math.max(0, start - 1.5), player: assister, assist: null, shot });
           } else {
-            moments.push([teamId, "rebound", start, player, null]);
+            moments.push({ teamId, type: "rebound", start, player, assist: null });
           }
         }
       }
       // real-looking final scores: add free-throw-ish points the clips don't cover
       insGame.run(gid, home, away, date, score[home] + 40 + Math.floor(rand() * 15), score[away] + 40 + Math.floor(rand() * 15), SAMPLE_VIDEO);
-      moments.sort((a, b) => a[2] - b[2]);
-      for (const [teamId, type, start, player, assist] of moments) {
-        insMoment.run(`m-${++mid}`, gid, teamId, type, start, Math.min(VIDEO_LENGTH_SEC, start + 8), player, assist, now);
+      moments.sort((a, b) => a.start - b.start);
+      for (const m of moments) m.id = `m-${++mid}`; // ids in time order, as before
+      for (const m of moments) {
+        insMoment.run(m.id, gid, m.teamId, m.type, m.start, Math.min(VIDEO_LENGTH_SEC, m.start + 8), m.player, m.assist, now, m.shot?.id ?? null);
       }
     }
 

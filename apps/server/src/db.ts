@@ -49,7 +49,9 @@ CREATE TABLE IF NOT EXISTS moments (
   assist_by_id TEXT REFERENCES users(id),
   status TEXT NOT NULL DEFAULT 'auto',
   fixed_by TEXT REFERENCES users(id),
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  -- an assist moment points at the made shot it belongs to; the API keeps the pair in step
+  assist_of TEXT REFERENCES moments(id) DEFERRABLE INITIALLY DEFERRED
 );
 CREATE INDEX IF NOT EXISTS moments_game ON moments(game_id, start_sec);
 CREATE INDEX IF NOT EXISTS moments_player ON moments(player_id);
@@ -91,6 +93,7 @@ export function resetDb(db: DB) {
   db.transaction(() => {
     for (const t of TABLES) db.exec(`DROP TABLE IF EXISTS ${t}`);
     db.exec(SCHEMA);
+    migrate(db);
   })();
   db.pragma("foreign_keys = ON");
 }
@@ -100,5 +103,13 @@ export function createDb(file = ":memory:"): DB {
   const db = new Database(file);
   db.pragma("journal_mode = WAL");
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/** Columns added after the first release. Existing dev databases get them without a reseed. */
+function migrate(db: DB) {
+  const cols = (db.prepare("PRAGMA table_info(moments)").all() as { name: string }[]).map((c) => c.name);
+  if (!cols.includes("assist_of")) db.exec("ALTER TABLE moments ADD COLUMN assist_of TEXT REFERENCES moments(id) DEFERRABLE INITIALLY DEFERRED");
+  db.exec("CREATE INDEX IF NOT EXISTS moments_assist_of ON moments(assist_of)");
 }

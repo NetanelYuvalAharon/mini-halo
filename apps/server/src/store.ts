@@ -13,6 +13,7 @@ export const mapGame = (r: Row): Game => ({
 export const mapMoment = (r: Row): Moment => ({
   id: r.id, gameId: r.game_id, teamId: r.team_id, type: r.type, startSec: r.start_sec, endSec: r.end_sec,
   playerId: r.player_id, assistById: r.assist_by_id, status: r.status, fixedBy: r.fixed_by, updatedAt: r.updated_at,
+  assistOf: r.assist_of ?? null,
 });
 export const mapNote = (r: Row): Note => ({
   id: r.id, momentId: r.moment_id, authorId: r.author_id, text: r.text,
