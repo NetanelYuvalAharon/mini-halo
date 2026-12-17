@@ -1,13 +1,12 @@
 # AI notes
 
-_Fill in as you go; the reviewers will ask for real examples._
-
 ## Tools and workflow
-- Tools: …
-- Loop: spec → ask the AI for a plan → review → implement in small slices → run tests/typecheck → read the diff.
+- Tools: Claude Code (desktop app, Claude Opus 5.5) for planning, edits, running commands; its built-in browser pane for visual checks at desktop and 375px widths; Playwright for the e2e.
+- Loop: spec → ask the AI for a plan → review → implement in small slices → run `pnpm test` + `pnpm typecheck` → look at it in a browser → read the diff → commit. One commit per slice (see `git log`).
+- Guardrail: the AI was told to ask before changing any permission rule. None were changed in the UI work; the policy layer and `permissions.test.ts` are untouched since the scaffold.
 
 ## Context files
-- `CLAUDE.md`: architecture rules (policy layer, single write path, query-key conventions).
+- `CLAUDE.md`: architecture rules (policy layer, single write path, query-key conventions). Kept current: it now points at `packages/ui` and says where moment chip colours live.
 - The assignment PDF, for scope and permission matrix.
 
 ## Where the AI went wrong (and how I caught it)
@@ -15,4 +14,17 @@ Examples from building the scaffold:
 - **Seed vs. test assumption.** The seed picked "the first Hawks made shot" with `ORDER BY id`. Ids are strings (`m-10` < `m-2`), so the note landed in a different game than the tests expected. Caught by the notes tests; fixed by ordering on `game_id` + `start_sec`.
 - **Wrong target in a UI smoke test.** The test changed "the first team card", but cards sort by name, so it edited the Waves instead of the Hawks and reported "live update failed". The audit log showed the save went to the wrong team. The lesson: check the test before blaming the code.
 - **Scoped endpoints break labels.** `/teams` returns only your own teams (correct), so opponent names disappeared from the game list. Fixed with a names-only `/auth/teams` endpoint instead of loosening `/teams`.
-- …add yours
+
+From the Windows run and the UI work:
+- **`pnpm seed` assumed POSIX file semantics.** It deleted `halo.db` and recreated it. On Windows the running API holds the file open, so `rm` fails with `EPERM`. Caught by running `pnpm seed` with `pnpm dev` up, as the README suggests. Fixed by resetting in place (`resetDb()` drops and recreates tables in one transaction), which works on every OS with the server running.
+- **Setup docs were stale for current Node.** README said `corepack enable`, but Node 25+ doesn't ship corepack, so `pnpm` wasn't found on Node 26. Docs now say `npm i -g pnpm@10` on newer Node.
+- **Editing a watched config in two steps.** The AI copied Halo's `vite.config.ts` into Admin and then `sed`-ed the port. Vite's watcher restarted Admin between the two commands, saw port 5173 (Halo's) with `strictPort`, and exited. The page looked like "Admin is down" with no code error. Fix: write config files in one step (write a temp file, then move it). The later config edits did this.
+- **Stopping `pnpm dev` on Windows left orphans.** Killing the parent shell didn't kill the Vite/tsx child processes, so the next `pnpm dev` failed with "port in use". Found by listing the port owners (`Get-NetTCPConnection`) and stopping only those process trees by PID. The e2e uses Playwright's `webServer`, which kills the whole tree on Windows. Checked afterwards that nothing was left listening on 3101/5273/5274.
+- **Sticky video that didn't stick.** The first mobile layout put `position: sticky` on the video inside the left grid column. On phones that column ends right after the moment detail, so the video scrolled away once the list began, which is exactly when you need it. Only caught by actually scrolling at 375px. Fixed with `max-lg:contents` on the column so the video's sticky parent is the whole page grid.
+- **"Space doesn't work" was the test browser, not the code.** In the browser pane, pressing space left the video paused. `video.play()` threw "no supported sources": that browser couldn't load the sample MP4. Instead of changing the handler, a spy on `play`/`pause` showed space toggled correctly and that `j` was ignored while a `<select>` had focus.
+- **An e2e that passed on its first run.** Green the first time is suspicious, so I made the code wrong on purpose: `staleKeys("config.changed")` returned `[]`. The test failed at the right line ("Expected 0 rebound rows, received 13"). Then I put the code back. Without that check the test might only have been passing by accident.
+
+## Judgement calls the AI proposed and I kept
+- shadcn/ui components are copied into `packages/ui` (the shadcn model), shared by both apps. `--primary` follows the team's `--brand`, so Admin branding reaches every button and focus ring.
+- A styled native `<select>` instead of Radix Select: accessible, OS picker on phones, simpler tests.
+- The e2e gets its own ports and database so running it never clobbers dev data or fights the dev servers for ports.
