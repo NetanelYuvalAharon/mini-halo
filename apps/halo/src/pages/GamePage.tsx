@@ -83,15 +83,15 @@ export function GamePage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/games" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft />Games</Link>
-        <h1 className="text-xl font-semibold tracking-tight">
+        <Link to="/games" className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2 hidden md:inline-flex" })}><ArrowLeft />Games</Link>
+        <h1 className="text-lg font-semibold tracking-tight md:text-xl">
           {teamName(g.homeTeamId)} <span className="tabular-nums">{g.score[0]} – {g.score[1]}</span> {teamName(g.awayTeamId)}
         </h1>
         <span className="text-sm text-muted-foreground">{new Date(g.date).toLocaleDateString()}</span>
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-        <div className="flex flex-col gap-4">
-          <video ref={videoRef} src={g.videoUrl} controls preload="metadata" className="rounded-xl" />
+        <div className="flex flex-col gap-4 max-lg:contents">
+          <video ref={videoRef} src={g.videoUrl} controls playsInline preload="metadata" className="sticky top-[calc(3.5rem+3px)] z-20 -mx-3 w-[calc(100%+1.5rem)] max-w-none lg:static lg:mx-0 lg:w-full lg:rounded-xl" />
           {selected && <MomentDetail moment={selected} videoUrl={g.videoUrl} people={byId} players={players} />}
         </div>
         <Card className="gap-3 pb-0">
@@ -108,7 +108,7 @@ export function GamePage() {
               {players.map((p) => <option key={p.id} value={p.id}>#{p.jersey} {p.name}</option>)}
             </NativeSelect>
           </CardContent>
-          <div className="max-h-[60vh] overflow-auto border-t" role="list">
+          <div className="border-t lg:max-h-[60vh] lg:overflow-auto" role="list">
             {moments.data?.map((m) => (
               <button
                 key={m.id}
@@ -116,7 +116,7 @@ export function GamePage() {
                 data-timeline-item={m.id}
                 aria-current={m.id === selectedId || undefined}
                 className={cn(
-                  "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-2 text-left text-sm transition-colors hover:bg-accent/60",
+                  "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-3 text-left text-sm max-lg:scroll-mt-[calc(56.25vw+4.5rem)] lg:py-2 transition-colors hover:bg-accent/60",
                   m.id === selectedId && "border-l-primary bg-accent",
                   m.status === "wrong" && "line-through opacity-50",
                 )}

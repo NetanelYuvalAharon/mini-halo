@@ -45,8 +45,8 @@ export function MyMomentsPage() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-      <div className="flex flex-col gap-3">
-        <video ref={video} src={current.game.videoUrl} controls preload="metadata" className="rounded-xl" />
+      <div className="flex flex-col gap-3 max-lg:contents">
+        <video ref={video} src={current.game.videoUrl} controls playsInline preload="metadata" className="sticky top-[calc(3.5rem+3px)] z-20 -mx-3 w-[calc(100%+1.5rem)] max-w-none lg:static lg:mx-0 lg:w-full lg:rounded-xl" />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft />Prev</Button>
           <Button onClick={() => { setAutoplay(true); void video.current?.play(); }}><Play />Play reel</Button>
@@ -56,13 +56,13 @@ export function MyMomentsPage() {
       </div>
       <Card className="gap-3 pb-0">
         <CardHeader><CardTitle>My moments</CardTitle></CardHeader>
-        <div className="max-h-[60vh] overflow-auto border-t">
+        <div className="border-t lg:max-h-[60vh] lg:overflow-auto">
           {list.map((m, idx) => (
             <button
               key={m.id}
               aria-current={idx === i || undefined}
               className={cn(
-                "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-2 text-left text-sm transition-colors hover:bg-accent/60",
+                "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-3 text-left text-sm max-lg:scroll-mt-[calc(56.25vw+4.5rem)] lg:py-2 transition-colors hover:bg-accent/60",
                 idx === i && "border-l-primary bg-accent",
               )}
               onClick={() => setI(idx)}

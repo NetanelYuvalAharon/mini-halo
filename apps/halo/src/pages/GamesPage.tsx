@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import type { Game } from "@halo/shared";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Muted, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@halo/ui";
@@ -15,7 +15,27 @@ export function GamesPage() {
   return (
     <Card>
       <CardHeader><CardTitle className="text-lg">Games</CardTitle></CardHeader>
-      <CardContent>
+      {/* Phone: one tappable row per game */}
+      <ul className="-mb-5 divide-y border-t md:hidden">
+        {games.data?.map((g) => {
+          const home = g.homeTeamId === team.id;
+          const [us, them] = home ? g.score : [g.score[1], g.score[0]];
+          return (
+            <li key={g.id}>
+              <Link to={`/games/${g.id}`} className="flex items-center gap-3 px-5 py-3 active:bg-accent">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{home ? "vs" : "@"} {name(home ? g.awayTeamId : g.homeTeamId)}</div>
+                  <div className="text-xs text-muted-foreground">{new Date(g.date).toLocaleDateString()}</div>
+                </div>
+                <span className="font-semibold tabular-nums">{us}–{them}</span>
+                <Badge variant={us > them ? "default" : "secondary"}>{us > them ? "W" : "L"}</Badge>
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <CardContent className="hidden md:block">
         <Table>
           <TableHeader>
             <TableRow><TableHead>Date</TableHead><TableHead>Opponent</TableHead><TableHead>Score</TableHead><TableHead /></TableRow>
@@ -41,8 +61,8 @@ export function GamesPage() {
             })}
           </TableBody>
         </Table>
-        {games.isLoading && <Muted>Loading…</Muted>}
       </CardContent>
+      {games.isLoading && <Muted className="px-5">Loading…</Muted>}
     </Card>
   );
 }
