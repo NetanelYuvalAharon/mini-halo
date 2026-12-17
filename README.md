@@ -1,5 +1,7 @@
 # Mini Halo
 
+[![CI](https://github.com/NetanelYuvalAharon/mini-halo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NetanelYuvalAharon/mini-halo/actions/workflows/ci.yml)
+
 An Admin panel and a Halo app sharing one API. Config saved in Admin reaches open Halo tabs live (SSE, no reload), and every permission is enforced in the API.
 
 ## Run
