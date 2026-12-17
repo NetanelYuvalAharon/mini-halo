@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import type { Game } from "@halo/shared";
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, ErrorText, Input, NativeSelect,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@halo/ui";
 import { api, useTeams } from "../api";
 
 const SAMPLE = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
@@ -26,46 +31,55 @@ export function GamesPage() {
   const rows = (games.data ?? []).filter((g) => !teamFilter || g.homeTeamId === teamFilter || g.awayTeamId === teamFilter);
 
   return (
-    <div className="stack">
-      <div className="card stack">
-        <div className="row">
-          <h2 style={{ margin: 0, flex: 1 }}>Games <span className="muted small">({rows.length})</span></h2>
-          <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label="Filter by team">
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Games <span className="text-sm font-normal text-muted-foreground">({rows.length})</span></CardTitle>
+          <NativeSelect value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label="Filter by team">
             <option value="">All teams</option>
             {teams.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </div>
-        <table>
-          <thead><tr><th>Date</th><th>Home</th><th>Away</th><th>Score</th></tr></thead>
-          <tbody>
-            {rows.map((g) => (
-              <tr key={g.id} className="clickable" onClick={() => nav(`/games/${g.id}`)}>
-                <td>{g.date}</td><td>{name(g.homeTeamId)}</td><td>{name(g.awayTeamId)}</td><td>{g.score[0]}–{g.score[1]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          </NativeSelect>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Date</TableHead><TableHead>Home</TableHead><TableHead>Away</TableHead><TableHead className="text-right">Score</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((g) => (
+                <TableRow key={g.id} className="cursor-pointer" onClick={() => nav(`/games/${g.id}`)}>
+                  <TableCell className="text-muted-foreground tabular-nums">{g.date}</TableCell>
+                  <TableCell className="font-medium">{name(g.homeTeamId)}</TableCell>
+                  <TableCell className="font-medium">{name(g.awayTeamId)}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{g.score[0]}–{g.score[1]}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
-      <form className="card stack" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-        <h3>New game</h3>
-        <div className="row">
-          <select required value={form.homeTeamId} onChange={(e) => setForm({ ...form, homeTeamId: e.target.value })} aria-label="Home team">
-            <option value="">Home team</option>
-            {teams.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-          <select required value={form.awayTeamId} onChange={(e) => setForm({ ...form, awayTeamId: e.target.value })} aria-label="Away team">
-            <option value="">Away team</option>
-            {teams.data?.filter((t) => t.id !== form.homeTeamId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-          <input required type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Date" />
-          <input type="number" min={0} value={form.home} onChange={(e) => setForm({ ...form, home: +e.target.value })} style={{ width: 70 }} aria-label="Home score" />
-          <input type="number" min={0} value={form.away} onChange={(e) => setForm({ ...form, away: +e.target.value })} style={{ width: 70 }} aria-label="Away score" />
-          <input required type="url" value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} style={{ flex: 1 }} aria-label="Video URL" />
-          <button className="btn primary" disabled={create.isPending}>Create</button>
-        </div>
-        {create.error && <p className="error">{(create.error as Error).message}</p>}
-      </form>
+      <Card>
+        <CardHeader><CardTitle>New game</CardTitle></CardHeader>
+        <CardContent>
+          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+            <NativeSelect required value={form.homeTeamId} onChange={(e) => setForm({ ...form, homeTeamId: e.target.value })} aria-label="Home team">
+              <option value="">Home team</option>
+              {teams.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </NativeSelect>
+            <NativeSelect required value={form.awayTeamId} onChange={(e) => setForm({ ...form, awayTeamId: e.target.value })} aria-label="Away team">
+              <option value="">Away team</option>
+              {teams.data?.filter((t) => t.id !== form.homeTeamId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </NativeSelect>
+            <Input required type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Date" />
+            <Input type="number" min={0} value={form.home} onChange={(e) => setForm({ ...form, home: +e.target.value })} className="w-20" aria-label="Home score" />
+            <Input type="number" min={0} value={form.away} onChange={(e) => setForm({ ...form, away: +e.target.value })} className="w-20" aria-label="Away score" />
+            <Input required type="url" value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} className="min-w-64 flex-1" aria-label="Video URL" />
+            <Button disabled={create.isPending}><Plus />Create</Button>
+          </form>
+          {create.error && <ErrorText className="mt-2">{(create.error as Error).message}</ErrorText>}
+        </CardContent>
+      </Card>
     </div>
   );
 }

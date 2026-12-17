@@ -1,0 +1,4 @@
+@import "@halo/ui/theme.css";
+
+/* Admin has no team branding: use shadcn's neutral primary. */
+:root { --brand: oklch(0.205 0 0); }

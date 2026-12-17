@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check } from "lucide-react";
 import { DEFAULT_CONFIG, MOMENT_TYPES, mergeConfig, type HaloConfigData, type HaloFeatures, type MomentType } from "@halo/shared";
 import { MOMENT_LABEL } from "@halo/shared/client";
+import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, ErrorText, Label, Muted, NativeSelect } from "@halo/ui";
 import { api, useTeams } from "../api";
 
 const FEATURES: { key: keyof HaloFeatures; label: string }[] = [
@@ -46,59 +48,61 @@ export function ConfigPage() {
   };
 
   return (
-    <div className="card stack" style={{ maxWidth: 720 }}>
-      <div className="row">
-        <h2 style={{ margin: 0, flex: 1 }}>Halo configuration</h2>
-        <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Scope">
+    <Card className="max-w-2xl">
+      <CardHeader>
+        <CardTitle className="text-lg">Halo configuration</CardTitle>
+        <NativeSelect value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Scope">
           <option value="global">Global (all teams)</option>
           {teams.data?.map((t) => <option key={t.id} value={t.id}>Team: {t.name}</option>)}
-        </select>
-      </div>
+        </NativeSelect>
+      </CardHeader>
 
-      <fieldset className="stack" style={{ border: 0, padding: 0 }}>
-        <legend><strong>Moment types players may see</strong></legend>
-        {isTeam && (
-          <label className="small">
-            <input type="checkbox" checked={types === undefined}
-              onChange={(e) => setDraft({ ...draft, playerMomentTypes: e.target.checked ? undefined : [...inherited.playerMomentTypes] })} />{" "}
-            Inherit from global ({inherited.playerMomentTypes.map((t) => MOMENT_LABEL[t]).join(", ") || "none"})
-          </label>
-        )}
-        <div className="row">
-          {MOMENT_TYPES.map((t) => (
-            <label key={t}>
-              <input type="checkbox" disabled={isTeam && types === undefined}
-                checked={effective.playerMomentTypes.includes(t)} onChange={() => toggleType(t)} />{" "}
-              {MOMENT_LABEL[t]}
-            </label>
-          ))}
-        </div>
-        <span className="muted small">Coaches and admins always see every type.</span>
-      </fieldset>
+      <CardContent className="flex flex-col gap-6">
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-3 text-sm font-semibold">Moment types players may see</legend>
+          {isTeam && (
+            <Label className="font-normal text-muted-foreground">
+              <Checkbox checked={types === undefined}
+                onChange={(e) => setDraft({ ...draft, playerMomentTypes: e.target.checked ? undefined : [...inherited.playerMomentTypes] })} />
+              Inherit from global ({inherited.playerMomentTypes.map((t) => MOMENT_LABEL[t]).join(", ") || "none"})
+            </Label>
+          )}
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {MOMENT_TYPES.map((t) => (
+              <Label key={t}>
+                <Checkbox disabled={isTeam && types === undefined}
+                  checked={effective.playerMomentTypes.includes(t)} onChange={() => toggleType(t)} />
+                {MOMENT_LABEL[t]}
+              </Label>
+            ))}
+          </div>
+          <CardDescription>Coaches and admins always see every type.</CardDescription>
+        </fieldset>
 
-      <fieldset className="stack" style={{ border: 0, padding: 0 }}>
-        <legend><strong>Features</strong></legend>
-        {FEATURES.map(({ key, label }) => {
-          const v = draft.features?.[key];
-          const value = v === undefined ? (isTeam ? "inherit" : DEFAULT_CONFIG.features[key] ? "on" : "off") : v ? "on" : "off";
-          return (
-            <label key={key} className="row">
-              <span style={{ width: 260 }}>{label}</span>
-              <select value={value} onChange={(e) => setFeature(key, e.target.value as "inherit" | "on" | "off")} aria-label={label}>
-                {isTeam && <option value="inherit">Inherit ({inherited.features[key] ? "on" : "off"})</option>}
-                <option value="on">On</option>
-                <option value="off">Off</option>
-              </select>
-            </label>
-          );
-        })}
-      </fieldset>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-3 text-sm font-semibold">Features</legend>
+          {FEATURES.map(({ key, label }) => {
+            const v = draft.features?.[key];
+            const value = v === undefined ? (isTeam ? "inherit" : DEFAULT_CONFIG.features[key] ? "on" : "off") : v ? "on" : "off";
+            return (
+              <label key={key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+                <span>{label}</span>
+                <NativeSelect value={value} onChange={(e) => setFeature(key, e.target.value as "inherit" | "on" | "off")} aria-label={label} className="h-8">
+                  {isTeam && <option value="inherit">Inherit ({inherited.features[key] ? "on" : "off"})</option>}
+                  <option value="on">On</option>
+                  <option value="off">Off</option>
+                </NativeSelect>
+              </label>
+            );
+          })}
+        </fieldset>
+      </CardContent>
 
-      <div className="row">
-        <button className="btn primary" onClick={() => save.mutate()} disabled={save.isPending}>Save</button>
-        {save.isSuccess && <span className="muted small">Saved. Open Halo apps update live.</span>}
-        {save.error && <span className="error">{(save.error as Error).message}</span>}
-      </div>
-    </div>
+      <CardFooter className="border-t pt-5">
+        <Button onClick={() => save.mutate()} disabled={save.isPending}>Save</Button>
+        {save.isSuccess && <Muted className="inline-flex items-center gap-1"><Check className="size-4 text-emerald-600" />Saved. Open Halo apps update live.</Muted>}
+        {save.error && <ErrorText>{(save.error as Error).message}</ErrorText>}
+      </CardFooter>
+    </Card>
   );
 }

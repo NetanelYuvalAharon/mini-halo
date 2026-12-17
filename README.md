@@ -49,7 +49,8 @@ apps/server     Hono + SQLite (better-sqlite3). The only place data and rules li
   src/routes/     thin HTTP handlers: parse (zod) → check (policy) → read/write (store)
 apps/admin      React + TanStack Query. Control plane.
 apps/halo       React + TanStack Query. Product.
-packages/shared types, zod schemas, config merge, browser API client, event→query-key map, base CSS
+packages/shared types, zod schemas, config merge, browser API client, event→query-key map
+packages/ui     Tailwind v4 theme (shadcn tokens, --primary = team brand) + shadcn/ui-style components
 ```
 
 ### How config reaches Halo

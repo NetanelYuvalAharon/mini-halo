@@ -1,6 +1,6 @@
 # Context for AI coding tools
 
-Mini Halo: pnpm monorepo. `apps/server` (Hono + better-sqlite3), `apps/admin` and `apps/halo` (React 18 + Vite + TanStack Query + react-router), `packages/shared` (types, zod schemas, client helpers).
+Mini Halo: pnpm monorepo. `apps/server` (Hono + better-sqlite3), `apps/admin` and `apps/halo` (React 18 + Vite + TanStack Query + react-router + Tailwind v4), `packages/shared` (types, zod schemas, client helpers), `packages/ui` (Tailwind theme + shadcn/ui-style components, `@halo/ui`).
 
 ## Rules
 - Every permission check goes in `apps/server/src/policy.ts` as a pure function. Routes call policy; never check roles inline in routes or rely on the UI.
@@ -12,7 +12,7 @@ Mini Halo: pnpm monorepo. `apps/server` (Hono + better-sqlite3), `apps/admin` an
 
 ## Adding a moment type
 1. Add it to `MOMENT_TYPES` in `packages/shared/src/types.ts` and a label in `MOMENT_LABEL` (`client.ts`).
-2. Add a chip colour in `styles.css`. Stats/summary columns if relevant.
+2. Add a chip colour (`[data-moment="<type>"]`) in `packages/ui/src/theme.css`. Stats/summary columns if relevant.
 Config, filters and policy pick it up automatically.
 
 ## Commands
