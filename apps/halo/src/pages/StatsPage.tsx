@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import type { Game, PlayerGameStats, User } from "@halo/shared";
 import {
@@ -14,15 +14,17 @@ export function StatsPage() {
   const { user, team } = useSession();
   const people = usePeople(team.id);
   const players = (people.data ?? []).filter((u) => u.role === "player");
-  const [picked, setPicked] = useState("");
-  const playerId = user.role === "player" ? user.id : picked || players[0]?.id;
+  // In the URL so the roster can link to a player; ignored if they are not on the active team.
+  const [params, setParams] = useSearchParams();
+  const picked = players.find((p) => p.id === params.get("player"));
+  const playerId = user.role === "player" ? user.id : (picked ?? players[0])?.id;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">{user.role === "player" ? "My stats" : "Player stats"}</CardTitle>
         {user.role === "coach" && (
-          <NativeSelect value={playerId ?? ""} onChange={(e) => setPicked(e.target.value)} aria-label="Player">
+          <NativeSelect value={playerId ?? ""} onChange={(e) => setParams({ player: e.target.value }, { replace: true })} aria-label="Player">
             {players.map((p) => <option key={p.id} value={p.id}>#{p.jersey} {p.name}</option>)}
           </NativeSelect>
         )}

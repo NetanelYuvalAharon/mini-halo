@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Clapperboard, Film, LogOut } from "lucide-react";
+import { BarChart3, Clapperboard, Film, LogOut, Users } from "lucide-react";
 import { Button, LiveDot, NativeSelect, cn } from "@halo/ui";
 import { api, SessionProvider, useSession } from "./session";
 import { SignIn } from "./pages/SignIn";
 import { GamesPage } from "./pages/GamesPage";
 import { GamePage } from "./pages/GamePage";
 import { MyMomentsPage } from "./pages/MyMomentsPage";
+import { RosterPage } from "./pages/RosterPage";
 import { StatsPage } from "./pages/StatsPage";
 
 export function App() {
@@ -48,6 +49,7 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 function Shell() {
   const { user, team, teams, config, setTeamId, signOut, live } = useSession();
   const isPlayer = user.role === "player";
+  const isCoach = user.role === "coach";
   const showStats = !isPlayer || config.features.playerStats;
   const statsLabel = isPlayer ? "My stats" : "Player stats";
 
@@ -62,6 +64,7 @@ function Shell() {
           <nav className="hidden flex-1 gap-1 md:flex" aria-label="Main">
             <NavLink to="/games" className={navClass}>Games</NavLink>
             {isPlayer && <NavLink to="/my-moments" className={navClass}>My moments</NavLink>}
+            {isCoach && <NavLink to="/roster" className={navClass}>Roster</NavLink>}
             {showStats && <NavLink to="/stats" className={navClass}>{statsLabel}</NavLink>}
           </nav>
           <div className="flex-1 md:hidden" />
@@ -83,6 +86,7 @@ function Shell() {
       >
         <NavLink to="/games" className={tabClass}><Film />Games</NavLink>
         {isPlayer && <NavLink to="/my-moments" className={tabClass}><Clapperboard />My moments</NavLink>}
+        {isCoach && <NavLink to="/roster" className={tabClass}><Users />Roster</NavLink>}
         {showStats && <NavLink to="/stats" className={tabClass}><BarChart3 />{statsLabel}</NavLink>}
       </nav>
       <main className="mx-auto max-w-7xl px-3 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-5">
@@ -90,6 +94,7 @@ function Shell() {
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:gameId" element={<GamePage />} />
           {isPlayer && <Route path="/my-moments" element={<MyMomentsPage />} />}
+          {isCoach && <Route path="/roster" element={<RosterPage />} />}
           {showStats && <Route path="/stats" element={<StatsPage />} />}
           <Route path="*" element={<Navigate to="/games" replace />} />
         </Routes>
