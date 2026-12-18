@@ -11,6 +11,7 @@
     "e2e": "playwright test -c e2e"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "concurrently": "^9.1.0",
     "typescript": "^5.7.2"

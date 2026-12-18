@@ -22,7 +22,7 @@ export function StatsPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">{user.role === "player" ? "My stats" : "Player stats"}</CardTitle>
+        <CardTitle as="h1" className="text-lg">{user.role === "player" ? "My stats" : "Player stats"}</CardTitle>
         {user.role === "coach" && (
           <NativeSelect value={playerId ?? ""} onChange={(e) => setParams({ player: e.target.value }, { replace: true })} aria-label="Player">
             {players.map((p) => <option key={p.id} value={p.id}>#{p.jersey} {p.name}</option>)}

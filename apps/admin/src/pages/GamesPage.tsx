@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import type { Game } from "@halo/shared";
@@ -34,7 +34,7 @@ export function GamesPage() {
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Games <span className="text-sm font-normal text-muted-foreground">({rows.length})</span></CardTitle>
+          <CardTitle as="h1" className="text-lg">Games <span className="text-sm font-normal text-muted-foreground">({rows.length})</span></CardTitle>
           <NativeSelect value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label="Filter by team">
             <option value="">All teams</option>
             {teams.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -48,7 +48,10 @@ export function GamesPage() {
             <TableBody>
               {rows.map((g) => (
                 <TableRow key={g.id} className="cursor-pointer" onClick={() => nav(`/games/${g.id}`)}>
-                  <TableCell className="text-muted-foreground tabular-nums">{g.date}</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">
+                    <Link to={`/games/${g.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline"
+                      aria-label={`${g.date}, ${name(g.homeTeamId)} vs ${name(g.awayTeamId)}`}>{g.date}</Link>
+                  </TableCell>
                   <TableCell className="font-medium">{name(g.homeTeamId)}</TableCell>
                   <TableCell className="font-medium">{name(g.awayTeamId)}</TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">{g.score[0]}–{g.score[1]}</TableCell>

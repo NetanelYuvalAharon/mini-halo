@@ -26,6 +26,8 @@ From the Windows run and the UI work:
 
 - **A requirement that "passed" a name check but not a behaviour check.** The first gap review matched features to the spec by name and called "My moments" done. A second pass exercised it: an admin added a made shot with an assister, and the passer's My moments and assist count didn't move (52 → 52). The seed modelled an assist twice (an `assist` moment for the passer plus `assistById` on the shot), and only the seed created the first one. Fixed by linking the two with `assistOf` and keeping them in step in the write path, with tests that fail when the sync is switched off. Lesson: review against the spec by doing the user's action, not by finding a matching screen.
 
+- **Its own shortcut broke a button.** The AI made space play/pause everywhere in the moments list, so a keyboard user who tabbed to a moment and pressed space got play/pause instead of that moment. It had even been "verified" earlier, but only for play/pause. axe can't see this kind of problem; it took reading the handler as a keyboard user, and there is now a key-press test for it. In the same pass axe found links nested inside buttons and white text on the Lions' yellow, both written by the AI.
+
 ## Judgement calls the AI proposed and I kept
 - shadcn/ui components are copied into `packages/ui` (the shadcn model), shared by both apps. `--primary` follows the team's `--brand`, so Admin branding reaches every button and focus ring.
 - A styled native `<select>` instead of Radix Select: accessible, OS picker on phones, simpler tests.

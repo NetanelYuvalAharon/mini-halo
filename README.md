@@ -20,9 +20,9 @@ pnpm install && pnpm dev
 
 `pnpm test` runs the unit and permission tests. `pnpm seed` resets the database (works while `pnpm dev` is running).
 
-`pnpm e2e` runs the Playwright test that proves an Admin config change reaches an open Halo tab with no reload. It starts its own API and apps on ports 3101/5273/5274 with a fresh database in `e2e/.data`, so it never touches your dev servers or data. First time: `pnpm exec playwright install chromium`.
+`pnpm e2e` runs the Playwright tests: an Admin config change reaches an open Halo tab with no reload, every page passes axe's accessibility checks at desktop and phone size, and the main flow works with the keyboard alone. It starts its own API and apps on ports 3101/5273/5274 with a fresh database in `e2e/.data`, so it never touches your dev servers or data. First time: `pnpm exec playwright install chromium`.
 
-**Halo keyboard shortcuts** on a game: `j` / `k` next / previous moment, `space` play / pause.
+**Halo keyboard shortcuts** on a game: `j` / `k` next / previous moment, `space` play / pause. They can be turned off under the moments list.
 
 ### Seed users
 
@@ -107,12 +107,13 @@ All must-haves were done first. Then, on purpose:
 | shadcn/ui pass | The brief says Halo is "where we expect the most care". A shared `packages/ui` keeps both apps consistent, and team branding flows into `--primary`. |
 | Mobile layout (Halo) | Players watch on phones; a sticky video with the list underneath is the layout that matters most. |
 | Keyboard shortcuts | Coaches reviewing 60+ moments a game; j/k + space is the fastest way through. |
+| Accessibility pass | Halo is where the brief expects the most care, and Admin lets a team pick any colour, so readable text can't be left to luck: button text switches between white and black to stay at 4.5:1. axe and keyboard-only tests run in CI. Not covered: testing with a real screen reader, and captions for the sample video. |
 | e2e test + CI | The e2e test proves the live Admin→Halo flow in a real browser, the one thing unit tests can't. CI runs it, typecheck and tests on every push. |
 
 **Cut, and why:**
 - CSV import and bulk edit: real work (parsing, validation, partial failures) that doesn't change what the demo proves. First item for an Admin/data-ops owner (see TEAM-PLAN.md).
 - Roles per membership (player on one team, coach on another): touches every permission rule; needs its own change with tests.
-- Share link for the reel, accessibility audit, deployed URL: presenting runs locally, and the deep link covers most of the sharing need.
+- Share link for the reel, deployed URL: presenting runs locally, and the deep link covers most of the sharing need.
 
 **Next:**
 - [ ] optimistic updates + conflict check on `updatedAt`

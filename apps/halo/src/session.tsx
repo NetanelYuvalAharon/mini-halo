@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createApi, staleKeys } from "@halo/shared/client";
 import type { EffectiveConfig, Team, User } from "@halo/shared";
 import { Button, ErrorText, Muted } from "@halo/ui";
+import { readableOn } from "./contrast";
 
 export const api = createApi("halo.token");
 
@@ -45,8 +46,10 @@ export function SessionProvider({ children, onSignOut }: { children: ReactNode; 
 
   // Team branding as a CSS variable
   useEffect(() => {
-    if (team) document.documentElement.style.setProperty("--brand", team.primaryColor);
-    document.title = team ? `${team.name} · Halo` : "Halo";
+    if (!team) return;
+    const root = document.documentElement.style;
+    root.setProperty("--brand", team.primaryColor);
+    root.setProperty("--primary-foreground", readableOn(team.primaryColor));
   }, [team]);
 
   if (me.error)

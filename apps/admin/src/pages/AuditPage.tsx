@@ -8,7 +8,7 @@ export function AuditPage() {
   const q = useQuery({ queryKey: ["audit"], queryFn: () => api.get<Entry[]>("/audit?limit=200") });
   return (
     <Card>
-      <CardHeader><CardTitle className="text-lg">Audit trail</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h1" className="text-lg">Audit trail</CardTitle></CardHeader>
       <CardContent>
         <Table>
           <TableHeader>

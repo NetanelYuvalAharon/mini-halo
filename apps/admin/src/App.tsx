@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { staleKeys } from "@halo/shared/client";
 import type { Role } from "@halo/shared";
-import { Button, LiveDot, Muted, cn } from "@halo/ui";
+import { Button, LiveDot, Muted, SkipLink, cn, usePageChange } from "@halo/ui";
 import { api } from "./api";
 import { GamesPage } from "./pages/GamesPage";
 import { GameMomentsPage } from "./pages/GameMomentsPage";
@@ -22,6 +22,10 @@ export function App() {
   const qc = useQueryClient();
   const [token, setToken] = useState(api.getToken());
   const [live, setLive] = useState(false);
+  const { pathname } = useLocation();
+  const page = pathname.startsWith("/games/") ? "Game moments"
+    : ({ "/teams": "Teams & people", "/config": "Halo config", "/audit": "Audit trail" } as Record<string, string>)[pathname] ?? "Games";
+  const main = usePageChange(pathname, token ? `${page} · Halo Admin` : "Halo Admin");
 
   // Coach fixes made in Halo show up here live, through the same event stream.
   useEffect(() => {
@@ -37,13 +41,14 @@ export function App() {
 
   return (
     <div className="min-h-dvh">
+      <SkipLink />
       <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-2.5">
           <div className="flex items-center gap-2 font-semibold">
             <div className="grid size-8 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">HA</div>
             Halo Admin
           </div>
-          <nav className="flex flex-1 gap-1 overflow-x-auto">
+          <nav aria-label="Main" className="flex flex-1 gap-1 overflow-x-auto">
             <NavLink to="/games" className={navClass}>Games &amp; moments</NavLink>
             <NavLink to="/teams" className={navClass}>Teams &amp; people</NavLink>
             <NavLink to="/config" className={navClass}>Halo config</NavLink>
@@ -53,7 +58,7 @@ export function App() {
           <Button variant="outline" size="sm" onClick={signOut}><LogOut />Sign out</Button>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl p-5">
+      <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-7xl outline-none p-5">
         <Routes>
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:gameId" element={<GameMomentsPage />} />

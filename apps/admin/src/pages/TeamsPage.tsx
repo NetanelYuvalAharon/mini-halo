@@ -13,6 +13,7 @@ export function TeamsPage() {
   const users = useUsers();
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+      <h1 className="sr-only">Teams &amp; people</h1>
       <div className="flex flex-col gap-4">
         {teams.data?.map((t) => <TeamCard key={t.id} team={t} users={users.data ?? []} />)}
       </div>
@@ -40,7 +41,7 @@ function TeamCard({ team, users }: { team: Team; users: User[] }) {
   const others = users.filter((u) => u.role !== "admin" && !u.teamIds.includes(team.id));
 
   return (
-    <Card className="border-t-4" style={{ borderTopColor: team.primaryColor }} data-team={team.id}>
+    <Card className="border-t-4" style={{ borderTopColor: team.primaryColor }} data-team={team.id} role="group" aria-label={team.name}>
       <CardContent className="flex flex-col gap-4">
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           <Input value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} aria-label="Team name" className="min-w-40 flex-1 font-medium" />

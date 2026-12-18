@@ -51,33 +51,37 @@ export function MyMomentsPage() {
           <Button variant="outline" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft />Prev</Button>
           <Button onClick={() => { setAutoplay(true); void video.current?.play(); }}><Play />Play reel</Button>
           <Button variant="outline" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>Next<ChevronRight /></Button>
-          <span className="text-sm text-muted-foreground">Clip {i + 1} of {list.length}</span>
+          <span role="status" className="text-sm text-muted-foreground">Clip {i + 1} of {list.length}</span>
         </div>
       </div>
       <Card className="gap-3 pb-0">
-        <CardHeader><CardTitle>My moments</CardTitle></CardHeader>
-        <div className="border-t lg:max-h-[60vh] lg:overflow-auto">
+        <CardHeader><CardTitle as="h1">My moments</CardTitle></CardHeader>
+        <ul className="border-t lg:max-h-[60vh] lg:overflow-auto">
           {list.map((m, idx) => (
-            <button
+            <li
               key={m.id}
-              aria-current={idx === i || undefined}
               className={cn(
-                "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-3 text-left text-sm max-lg:scroll-mt-[calc(56.25vw+4.5rem)] lg:py-2 transition-colors hover:bg-accent/60",
+                "flex items-center border-b border-l-[3px] border-l-transparent text-sm transition-colors hover:bg-accent/60",
                 idx === i && "border-l-primary bg-accent",
               )}
-              onClick={() => setI(idx)}
             >
+              <button
+                aria-current={idx === i || undefined}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-4 text-left focus-visible:-outline-offset-2 lg:py-2"
+                onClick={() => setI(idx)}
+              >
               <MomentChip type={m.type} label={MOMENT_LABEL[m.type]} />
               <span className="flex-1 truncate">
                 vs {teamName(m.game.homeTeamId === m.teamId ? m.game.awayTeamId : m.game.homeTeamId)}{" "}
                 <span className="text-xs tabular-nums text-muted-foreground">· {fmtTime(m.startSec)}</span>
               </span>
-              <Link to={`/games/${m.gameId}?m=${m.id}`} className="text-xs text-muted-foreground underline-offset-4 hover:underline" onClick={(e) => e.stopPropagation()}>
-                game
+              </button>
+              <Link to={`/games/${m.gameId}?m=${m.id}`} aria-label={`Open game, ${MOMENT_LABEL[m.type]} at ${fmtTime(m.startSec)}`} className="px-4 py-3 text-xs text-muted-foreground underline-offset-4 hover:underline focus-visible:-outline-offset-2 lg:py-2">
+                Open game
               </Link>
-            </button>
+            </li>
           ))}
-        </div>
+        </ul>
       </Card>
     </div>
   );

@@ -17,7 +17,7 @@ export function RosterPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">
+        <CardTitle as="h1" className="text-lg">
           Roster {people.data && <span className="text-sm font-normal text-muted-foreground">({players.length})</span>}
         </CardTitle>
         {coaches.length > 0 && <Muted>Staff: {coaches.map((c) => c.name).join(", ")}</Muted>}

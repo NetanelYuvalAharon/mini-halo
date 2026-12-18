@@ -52,13 +52,19 @@ export function GamePage() {
   // j / k step through the list (keeping play/pause as it is), space toggles playback.
   const list = moments.data ?? [];
   const selectedIndex = list.findIndex((m) => m.id === selectedId);
+  const [keysOn, setKeysOn] = useState(() => localStorage.getItem("halo.shortcuts") !== "off");
+  const toggleKeys = () => { localStorage.setItem("halo.shortcuts", keysOn ? "off" : "on"); setKeysOn(!keysOn); };
   useTimelineKeys({
+    enabled: keysOn,
     count: list.length,
     selectedIndex,
     select: (i) => {
       const v = videoRef.current;
       seek(list[i], !!v && !v.paused);
-      document.querySelector(`[data-timeline-item="${list[i].id}"]`)?.scrollIntoView({ block: "nearest" });
+      // Focus follows, so screen readers announce the moment and Tab continues from it.
+      const item = document.querySelector<HTMLElement>(`[data-timeline-item="${list[i].id}"]`);
+      item?.focus({ preventScroll: true });
+      item?.scrollIntoView({ block: "nearest" });
     },
     togglePlay: () => {
       const v = videoRef.current;
@@ -108,17 +114,16 @@ export function GamePage() {
               {players.map((p) => <option key={p.id} value={p.id}>#{p.jersey} {p.name}</option>)}
             </NativeSelect>
           </CardContent>
-          <div className="border-t lg:max-h-[60vh] lg:overflow-auto" role="list">
+          <ul className="border-t lg:max-h-[60vh] lg:overflow-auto">
             {moments.data?.map((m) => (
+              <li key={m.id}>
               <button
-                key={m.id}
-                role="listitem"
                 data-timeline-item={m.id}
                 aria-current={m.id === selectedId || undefined}
                 className={cn(
-                  "flex w-full items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-3 text-left text-sm max-lg:scroll-mt-[calc(56.25vw+4.5rem)] lg:py-2 transition-colors hover:bg-accent/60",
+                  "flex w-full cursor-pointer items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-3 text-left text-sm max-lg:scroll-mt-[calc(56.25vw+4.5rem)] max-lg:scroll-mb-20 lg:py-2 transition-colors hover:bg-accent/60 focus-visible:-outline-offset-2",
                   m.id === selectedId && "border-l-primary bg-accent",
-                  m.status === "wrong" && "line-through opacity-50",
+                  m.status === "wrong" && "text-muted-foreground line-through",
                 )}
                 onClick={() => seek(m)}
               >
@@ -127,12 +132,19 @@ export function GamePage() {
                 <span className="flex-1 truncate">{m.playerId ? byId.get(m.playerId)?.name ?? "?" : "Unassigned"}</span>
                 {m.status !== "auto" && <StatusChip status={m.status} />}
               </button>
+              </li>
             ))}
-            {moments.data?.length === 0 && <Muted className="p-4">No moments match.</Muted>}
+          </ul>
+          {moments.data?.length === 0 && <Muted role="status" className="px-4 pb-4">No moments match.</Muted>}
+          <div className="hidden items-center justify-between gap-2 px-4 pb-3 text-xs text-muted-foreground md:flex">
+            {keysOn
+              ? <p><Kbd>j</Kbd> / <Kbd>k</Kbd> next / previous · <Kbd>space</Kbd> play / pause</p>
+              : <p>Keyboard shortcuts are off</p>}
+            {/* Single-letter keys clash with speech input and some screen readers, so they can be turned off */}
+            <button className="cursor-pointer whitespace-nowrap underline underline-offset-4 hover:text-foreground" onClick={toggleKeys}>
+              {keysOn ? "Turn shortcuts off" : "Turn shortcuts on"}
+            </button>
           </div>
-          <p className="hidden px-4 pb-3 text-xs text-muted-foreground md:block" aria-hidden>
-            <Kbd>j</Kbd> / <Kbd>k</Kbd> next / previous · <Kbd>space</Kbd> play / pause
-          </p>
         </Card>
       </div>
       {isCoach && <GameSummary gameId={g.id} />}
@@ -151,7 +163,7 @@ function MomentDetail({ moment, videoUrl, people, players }: { moment: Moment; v
     <Card>
       <CardHeader>
         <MomentChip type={moment.type} label={MOMENT_LABEL[moment.type]} />
-        <strong>{scorer?.name ?? "Unassigned"}</strong>
+        <h2 className="font-bold">{scorer?.name ?? "Unassigned"}</h2>
         {assist && <span className="text-sm text-muted-foreground">assist: {assist.name}</span>}
         <span className="flex-1 text-xs tabular-nums text-muted-foreground">{fmtTime(moment.startSec)}</span>
         {config.features.clipDownload && (

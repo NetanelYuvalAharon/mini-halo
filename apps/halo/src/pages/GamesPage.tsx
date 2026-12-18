@@ -14,7 +14,7 @@ export function GamesPage() {
 
   return (
     <Card>
-      <CardHeader><CardTitle className="text-lg">Games</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h1" className="text-lg">Games</CardTitle></CardHeader>
       {/* Phone: one tappable row per game */}
       <ul className="-mb-5 divide-y border-t md:hidden">
         {games.data?.map((g) => {
@@ -38,7 +38,7 @@ export function GamesPage() {
       <CardContent className="hidden md:block">
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Date</TableHead><TableHead>Opponent</TableHead><TableHead>Score</TableHead><TableHead /></TableRow>
+            <TableRow><TableHead>Date</TableHead><TableHead>Opponent</TableHead><TableHead>Score</TableHead><TableHead><span className="sr-only">Open</span></TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {games.data?.map((g) => {
@@ -48,7 +48,12 @@ export function GamesPage() {
               return (
                 <TableRow key={g.id} className="cursor-pointer" onClick={() => nav(`/games/${g.id}`)}>
                   <TableCell className="text-muted-foreground">{new Date(g.date).toLocaleDateString()}</TableCell>
-                  <TableCell className="font-medium">{home ? "vs" : "@"} {name(home ? g.awayTeamId : g.homeTeamId)}</TableCell>
+                  <TableCell className="font-medium">
+                    {/* The row is a mouse shortcut; this link is what keyboards and screen readers use */}
+                    <Link to={`/games/${g.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                      {home ? "vs" : "@"} {name(home ? g.awayTeamId : g.homeTeamId)}
+                    </Link>
+                  </TableCell>
                   <TableCell>
                     <span className="font-semibold tabular-nums">{us}–{them}</span>{" "}
                     <Badge variant={won ? "default" : "secondary"} className="ml-1">{won ? "W" : "L"}</Badge>

@@ -12,8 +12,9 @@ export default defineConfig({
   testDir: ".",
   timeout: 30_000,
   expect: { timeout: 10_000 },
-  fullyParallel: false,
-  workers: 1,
+  // Safe in parallel: the a11y pages only read (as the Lions), config-live edits only the Hawks.
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 4,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   outputDir: ".data/results",

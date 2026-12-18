@@ -50,7 +50,7 @@ export function ConfigPage() {
   return (
     <Card className="max-w-2xl">
       <CardHeader>
-        <CardTitle className="text-lg">Halo configuration</CardTitle>
+        <CardTitle as="h1" className="text-lg">Halo configuration</CardTitle>
         <NativeSelect value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Scope">
           <option value="global">Global (all teams)</option>
           {teams.data?.map((t) => <option key={t.id} value={t.id}>Team: {t.name}</option>)}
@@ -100,7 +100,7 @@ export function ConfigPage() {
 
       <CardFooter className="border-t pt-5">
         <Button onClick={() => save.mutate()} disabled={save.isPending}>Save</Button>
-        {save.isSuccess && <Muted className="inline-flex items-center gap-1"><Check className="size-4 text-emerald-600" />Saved. Open Halo apps update live.</Muted>}
+        {save.isSuccess && <Muted role="status" className="inline-flex items-center gap-1"><Check className="size-4 text-emerald-600" />Saved. Open Halo apps update live.</Muted>}
         {save.error && <ErrorText>{(save.error as Error).message}</ErrorText>}
       </CardFooter>
     </Card>

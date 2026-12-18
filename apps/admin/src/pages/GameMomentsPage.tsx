@@ -75,21 +75,21 @@ export function GameMomentsPage() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       {/* Uncontrolled so typing is not interrupted; keyed on the value so a live update (another admin, a refetch) replaces it */}
-                      <Input key={m.startSec} type="number" step={0.1} defaultValue={m.startSec} className={`${cell} w-20`} aria-label="Start seconds"
+                      <Input key={m.startSec} type="number" step={0.1} defaultValue={m.startSec} className={`${cell} w-20`} aria-label={`Start seconds, moment at ${fmtTime(m.startSec)}`}
                         onBlur={(e) => +e.target.value !== m.startSec && update.mutate({ id: m.id, startSec: +e.target.value, endSec: +e.target.value + 8 })} />
                       <span className="text-xs tabular-nums text-muted-foreground">{fmtTime(m.startSec)}</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs">{teamName(m.teamId)}</TableCell>
                   <TableCell>
-                    <NativeSelect value={m.type} onChange={(e) => update.mutate({ id: m.id, type: e.target.value as MomentType })} aria-label="Type" className={cell}>
+                    <NativeSelect value={m.type} onChange={(e) => update.mutate({ id: m.id, type: e.target.value as MomentType })} aria-label={`Type at ${fmtTime(m.startSec)}`} className={cell}>
                       {MOMENT_TYPES.map((t) => <option key={t} value={t}>{MOMENT_LABEL[t]}</option>)}
                     </NativeSelect>
                   </TableCell>
-                  <TableCell><PlayerSelect value={m.playerId} players={playersOf(m.teamId)} onChange={(v) => update.mutate({ id: m.id, playerId: v })} /></TableCell>
-                  <TableCell><PlayerSelect value={m.assistById ?? null} players={playersOf(m.teamId)} onChange={(v) => update.mutate({ id: m.id, assistById: v })} /></TableCell>
+                  <TableCell><PlayerSelect label={`Player at ${fmtTime(m.startSec)}`} value={m.playerId} players={playersOf(m.teamId)} onChange={(v) => update.mutate({ id: m.id, playerId: v })} /></TableCell>
+                  <TableCell><PlayerSelect label={`Assist at ${fmtTime(m.startSec)}`} value={m.assistById ?? null} players={playersOf(m.teamId)} onChange={(v) => update.mutate({ id: m.id, assistById: v })} /></TableCell>
                   <TableCell>
-                    <NativeSelect value={m.status} onChange={(e) => update.mutate({ id: m.id, status: e.target.value as Moment["status"] })} aria-label="Status" className={cell} data-status={m.status === "auto" ? undefined : m.status}>
+                    <NativeSelect value={m.status} onChange={(e) => update.mutate({ id: m.id, status: e.target.value as Moment["status"] })} aria-label={`Status at ${fmtTime(m.startSec)}`} className={cell} data-status={m.status === "auto" ? undefined : m.status}>
                       <option value="auto">auto</option><option value="fixed">fixed</option><option value="wrong">wrong</option>
                     </NativeSelect>
                   </TableCell>
@@ -104,9 +104,9 @@ export function GameMomentsPage() {
   );
 }
 
-function PlayerSelect({ value, players, onChange }: { value: string | null; players: User[]; onChange: (v: string | null) => void }) {
+function PlayerSelect({ label, value, players, onChange }: { label: string; value: string | null; players: User[]; onChange: (v: string | null) => void }) {
   return (
-    <NativeSelect value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} aria-label="Player" className={cell}>
+    <NativeSelect value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} aria-label={label} className={cell}>
       <option value="">—</option>
       {players.map((p) => <option key={p.id} value={p.id}>#{p.jersey} {p.name}</option>)}
     </NativeSelect>

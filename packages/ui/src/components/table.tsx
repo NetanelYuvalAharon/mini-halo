@@ -1,11 +1,28 @@
 import * as React from "react";
 import { cn } from "../lib";
 
-export const Table = ({ className, ...p }: React.TableHTMLAttributes<HTMLTableElement>) => (
-  <div className="relative w-full overflow-x-auto">
-    <table className={cn("w-full caption-bottom text-sm", className)} {...p} />
-  </div>
-);
+/** Scrolls sideways when too wide. Only then is it a tab stop, so keyboard users can scroll it too. */
+export const Table = ({ className, ...p }: React.TableHTMLAttributes<HTMLTableElement>) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = React.useState(false);
+  React.useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const watch = new ResizeObserver(() => setScrolls(box.scrollWidth > box.clientWidth));
+    watch.observe(box);
+    if (box.firstElementChild) watch.observe(box.firstElementChild);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className="relative w-full overflow-x-auto focus-visible:-outline-offset-2"
+      {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Table, scrolls sideways" })}
+    >
+      <table className={cn("w-full caption-bottom text-sm", className)} {...p} />
+    </div>
+  );
+};
 export const TableHeader = ({ className, ...p }: React.HTMLAttributes<HTMLTableSectionElement>) => (
   <thead className={cn("[&_tr]:border-b", className)} {...p} />
 );

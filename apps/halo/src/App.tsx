@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { BarChart3, Clapperboard, Film, LogOut, Users } from "lucide-react";
-import { Button, LiveDot, NativeSelect, cn } from "@halo/ui";
+import { Button, LiveDot, NativeSelect, SkipLink, cn, usePageChange } from "@halo/ui";
 import { api, SessionProvider, useSession } from "./session";
 import { SignIn } from "./pages/SignIn";
 import { GamesPage } from "./pages/GamesPage";
@@ -43,7 +43,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     "flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground [&_svg]:size-5",
-    isActive && "text-primary",
+    isActive && "font-semibold text-foreground [&_svg]:text-primary", // label stays readable on any team colour
   );
 
 function Shell() {
@@ -52,9 +52,14 @@ function Shell() {
   const isCoach = user.role === "coach";
   const showStats = !isPlayer || config.features.playerStats;
   const statsLabel = isPlayer ? "My stats" : "Player stats";
+  const { pathname } = useLocation();
+  const page = pathname.startsWith("/games/") ? "Game"
+    : ({ "/my-moments": "My moments", "/roster": "Roster", "/stats": statsLabel } as Record<string, string>)[pathname] ?? "Games";
+  const main = usePageChange(pathname, `${page} · ${team.name} · Halo`);
 
   return (
     <div className="min-h-dvh">
+      <SkipLink />
       <header className="sticky top-0 z-30 border-b-[3px] border-b-primary bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-3 md:gap-4 md:px-5">
           <div className="flex min-w-0 items-center gap-2 font-semibold">
@@ -89,7 +94,7 @@ function Shell() {
         {isCoach && <NavLink to="/roster" className={tabClass}><Users />Roster</NavLink>}
         {showStats && <NavLink to="/stats" className={tabClass}><BarChart3 />{statsLabel}</NavLink>}
       </nav>
-      <main className="mx-auto max-w-7xl px-3 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-5">
+      <main id="main" ref={main} tabIndex={-1} className="outline-none mx-auto max-w-7xl px-3 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-5">
         <Routes>
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:gameId" element={<GamePage />} />

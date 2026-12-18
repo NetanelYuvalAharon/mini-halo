@@ -19,19 +19,22 @@ function ownsKeys(el: EventTarget | null): boolean {
  * Timeline shortcuts: j = next moment, k = previous, space = play/pause.
  * Ignored while typing or when focus is on another control, so space still presses buttons.
  */
-export function useTimelineKeys(opts: { count: number; selectedIndex: number; select: (i: number) => void; togglePlay: () => void }) {
+export function useTimelineKeys(opts: { enabled: boolean; count: number; selectedIndex: number; select: (i: number) => void; togglePlay: () => void }) {
   const ref = useRef(opts);
   ref.current = opts;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || ownsKeys(e.target)) return;
+      if (!ref.current.enabled || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || ownsKeys(e.target)) return;
       const { count, selectedIndex, select, togglePlay } = ref.current;
       if (e.key === "j" || e.key === "k") {
         e.preventDefault();
         const i = stepIndex(selectedIndex, count, e.key === "j" ? 1 : -1);
         if (i >= 0 && i !== selectedIndex) select(i);
       } else if (e.key === " ") {
+        // On a focused moment that isn't the current one, space presses it like any button.
+        const item = e.target instanceof HTMLElement ? e.target.closest("[data-timeline-item]") : null;
+        if (item && item.getAttribute("aria-current") !== "true") return;
         e.preventDefault(); // no page scroll, no re-click of the focused list item
         togglePlay();
       }
