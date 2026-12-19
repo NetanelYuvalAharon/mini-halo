@@ -2,12 +2,12 @@
 import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
 import {
-  COACH_FIX_FIELDS, createGameBody, createMomentBody, momentType, updateMomentBody,
+  createGameBody, createMomentBody, momentType, updateMomentBody,
   type Moment, type MomentType, type PlayerGameStats,
 } from "@halo/shared";
 import {
-  canFixMoment, canManage, canSeeMoment, canSeeStatType, canViewGame, canViewPlayerStats, canViewSummaries,
-  ensure, forbid, isCoach, isPlayer, momentRules, notFound, summaryTeamIds, visibleTeamIds,
+  canFixMoment, canManage, canSeeMoment, canSeeStatType, canViewGame, canViewMyMoments, canViewPlayerStats,
+  canViewSummaries, ensure, forbid, isCoach, lockedMomentFields, momentRules, notFound, summaryTeamIds, visibleTeamIds,
 } from "../policy";
 import { parseBody, type AppEnv, type Deps } from "../context";
 import { syncAssist } from "../assists";
@@ -98,10 +98,8 @@ export function gameRoutes({ db, store, mutate }: Deps) {
     if (!canSeeMoment(user, before, cfg(before.teamId))) notFound();
     ensure(canFixMoment(user, before), "Only coaches of this team or admins can fix moments");
     const b = await parseBody(c, updateMomentBody);
-    if (isCoach(user)) {
-      const extra = Object.keys(b).filter((k) => !(COACH_FIX_FIELDS as readonly string[]).includes(k));
-      if (extra.length) forbid(`Coaches cannot change: ${extra.join(", ")}`);
-    }
+    const locked = lockedMomentFields(user, Object.keys(b));
+    if (locked.length) forbid(`Coaches cannot change: ${locked.join(", ")}`);
     const next: Moment = { ...before, ...b };
     // a coach edit is a fix unless they explicitly marked it wrong
     if (isCoach(user) && b.status === undefined) next.status = "fixed";
@@ -124,7 +122,7 @@ export function gameRoutes({ db, store, mutate }: Deps) {
   // "My moments": everything I scored or assisted, across games, visible types only.
   r.get("/me/moments", (c) => {
     const user = c.get("user");
-    if (!isPlayer(user)) forbid("Only players have personal moments");
+    ensure(canViewMyMoments(user), "Only players have personal moments");
     const moments = store.queryMoments({
       rules: momentRules(user, user.teamIds, cfg).map((rule) => ({
         ...rule,

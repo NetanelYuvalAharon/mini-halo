@@ -113,6 +113,34 @@ describe("moments", () => {
   });
 });
 
+describe("fixing a moment: fields", () => {
+  const first = async () => (await get<Moment[]>(U.hawksCoach, `/games/${HAWKS_VS_WAVES}/moments`)).body[0];
+
+  it("a coach's edit with any field outside the fix list is refused whole", async () => {
+    const m = await first();
+    const res = await call<{ error?: string }>(U.hawksCoach, "PATCH", `/moments/${m.id}`, { status: "wrong", startSec: 1, endSec: 2 });
+    expect(res.status).toBe(403);
+    expect(JSON.stringify(res.body)).toContain("Coaches cannot change: startSec, endSec");
+    expect(await first()).toEqual(m); // the allowed part wasn't saved either
+  });
+
+  it("an admin can also move the clip", async () => {
+    const m = await first();
+    const res = await call<Moment>(U.admin, "PATCH", `/moments/${m.id}`, { startSec: m.startSec + 1 });
+    expect(res.status).toBe(200);
+    expect(res.body.startSec).toBe(m.startSec + 1);
+  });
+});
+
+describe("my moments", () => {
+  it("only players have them", async () => {
+    const mine = await get<Moment[]>(U.hawksPlayer, "/me/moments");
+    expect(mine.status).toBe(200);
+    expect(mine.body.length).toBeGreaterThan(0);
+    for (const who of [U.hawksCoach, U.admin]) expect((await get(who, "/me/moments")).status).toBe(403);
+  });
+});
+
 describe("notes", () => {
   const momentWithNotes = async () => {
     const shots = (await get<Moment[]>(U.hawksCoach, `/games/${HAWKS_VS_WAVES}/moments?type=made_shot`)).body;

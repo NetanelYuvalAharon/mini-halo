@@ -28,7 +28,7 @@ From the Windows run and the UI work:
 
 - **Its own shortcut broke a button.** The AI made space play/pause everywhere in the moments list, so a keyboard user who tabbed to a moment and pressed space got play/pause instead of that moment. It had even been "verified" earlier, but only for play/pause. axe can't see this kind of problem; it took reading the handler as a keyboard user, and there is now a key-press test for it. In the same pass axe found links nested inside buttons and white text on the Lions' yellow, both written by the AI.
 
-- **A written rule was not enough.** CLAUDE.md says routes never check roles inline, yet the stats and summary routes did. They are now in `policy.ts`. To show the move changed nothing, the new tests ran against the old code first, then the new code; breaking each moved rule on purpose makes a test fail.
+- **A written rule was not enough.** CLAUDE.md says routes never check roles inline, yet the stats, summary, My moments and moment-fix routes did. They are now in `policy.ts`. To show the move changed nothing, the new tests ran against the old code first, then the new code; breaking each moved rule on purpose makes a test fail.
 
 ## Judgement calls the AI proposed and I kept
 - shadcn/ui components are copied into `packages/ui` (the shadcn model), shared by both apps. `--primary` follows the team's `--brand`, so Admin branding reaches every button and focus ring.

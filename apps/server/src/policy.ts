@@ -1,6 +1,6 @@
 // Every permission rule lives here, as pure functions. Routes call these; the UI only mirrors them.
 // Keeping them pure makes them easy to unit-test and easy to point at in the review.
-import type { EffectiveConfig, Game, Moment, MomentType, Note, User } from "@halo/shared";
+import { COACH_FIX_FIELDS, type EffectiveConfig, type Game, type Moment, type MomentType, type Note, type User } from "@halo/shared";
 import { HTTPException } from "hono/http-exception";
 
 export const isAdmin = (u: User) => u.role === "admin";
@@ -55,6 +55,13 @@ export function canSeeMoment(u: User, m: Moment, cfg: EffectiveConfig) {
 }
 
 export const canFixMoment = (u: User, m: Moment) => isAdmin(u) || (isCoach(u) && memberOf(u, m.teamId));
+
+/** Of the fields in an edit, the ones this user may not change. Coaches fix what a moment is, not where the clip sits. */
+export const lockedMomentFields = (u: User, fields: string[]) =>
+  isCoach(u) ? fields.filter((f) => !(COACH_FIX_FIELDS as readonly string[]).includes(f)) : [];
+
+/** "My moments" is a player's own reel; coaches and admins don't have one. */
+export const canViewMyMoments = (u: User) => isPlayer(u);
 
 export const canWriteNote = (u: User, m: Moment) => isCoach(u) && memberOf(u, m.teamId);
 
