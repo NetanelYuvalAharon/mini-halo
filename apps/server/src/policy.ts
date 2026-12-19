@@ -1,6 +1,6 @@
 // Every permission rule lives here, as pure functions. Routes call these; the UI only mirrors them.
 // Keeping them pure makes them easy to unit-test and easy to point at in the review.
-import { COACH_FIX_FIELDS, type EffectiveConfig, type Game, type Moment, type MomentType, type Note, type User } from "@halo/shared";
+import { COACH_FIX_FIELDS, type EffectiveConfig, type Game, type HaloEvent, type Moment, type MomentType, type Note, type User } from "@halo/shared";
 import { HTTPException } from "hono/http-exception";
 
 export const isAdmin = (u: User) => u.role === "admin";
@@ -90,5 +90,11 @@ export const canViewSummaries = (u: User) => isCoach(u) || isAdmin(u);
 
 /** Teams of a game whose summary the user gets: both for admin, only their own for a coach. */
 export const summaryTeamIds = (u: User, g: Game) => [g.homeTeamId, g.awayTeamId].filter((t) => canViewTeam(u, t));
+
+/**
+ * Who gets a live-update event: global ones reach everyone, team ones only that team (and admins).
+ * Events only say "what changed"; clients refetch through the permission-checked API.
+ */
+export const canReceiveEvent = (u: User, e: HaloEvent) => e.teamId === null || canViewTeam(u, e.teamId);
 
 export const canManage = (u: User) => isAdmin(u); // teams, people, games, config

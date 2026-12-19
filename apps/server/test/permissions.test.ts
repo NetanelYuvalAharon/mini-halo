@@ -226,6 +226,39 @@ describe("game summary", () => {
   });
 });
 
+describe("live updates", () => {
+  /** Opens the real event stream, publishes one event per team and then a global one, and returns the teams received. */
+  async function received(who: string) {
+    const { app, deps } = createApp(db);
+    const res = await app.request(`/api/events?token=${who}`);
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    const readUntil = async (mark: string) => {
+      while (!text.includes(mark)) {
+        const { value, done } = await reader.read();
+        if (done) throw new Error("stream ended early");
+        text += decoder.decode(value, { stream: true });
+      }
+    };
+    await readUntil("event: ready");
+    for (const teamId of ["t-hawks", "t-waves"]) deps.bus.publish({ type: "team.changed", teamId });
+    deps.bus.publish({ type: "config.changed", teamId: null }); // goes to everyone, so it marks the end
+    await readUntil("config.changed");
+    await reader.cancel();
+    return [...text.matchAll(/"type":"team.changed","teamId":"([^"]+)"/g)].map((m) => m[1]);
+  }
+
+  it("players and coaches only hear about their own team and global changes", async () => {
+    expect(await received(U.hawksPlayer)).toEqual(["t-hawks"]);
+    expect(await received(U.wavesCoach)).toEqual(["t-waves"]);
+  });
+
+  it("admin hears about every team", async () => {
+    expect(await received(U.admin)).toEqual(["t-hawks", "t-waves"]);
+  });
+});
+
 describe("admin-only", () => {
   it("only admins change config or manage teams", async () => {
     for (const who of [U.hawksPlayer, U.hawksCoach]) {

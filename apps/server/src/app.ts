@@ -4,7 +4,8 @@ import { streamSSE } from "hono/streaming";
 import { ZodError } from "zod";
 import type { DB } from "./db";
 import { createStore } from "./store";
-import { createBus, shouldDeliver } from "./events";
+import { createBus } from "./events";
+import { canReceiveEvent } from "./policy";
 import { createMutator } from "./audit";
 import type { AppEnv, Deps } from "./context";
 import { peopleRoutes } from "./routes/people";
@@ -55,7 +56,7 @@ export function createApp(db: DB) {
       const queue: string[] = [];
       let wake: (() => void) | null = null;
       const unsubscribe = bus.subscribe((e) => {
-        if (!shouldDeliver(user, e)) return;
+        if (!canReceiveEvent(user, e)) return;
         queue.push(JSON.stringify(e));
         wake?.();
       });
