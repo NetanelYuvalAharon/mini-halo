@@ -1,8 +1,8 @@
 // Deterministic seed: 3 teams, 24 games (16 per team), ~48 moments per game.
 // Three teams (not two) so "another team's game" is testable: every team has games it is NOT in.
+import { SAMPLE_VIDEO } from "@halo/shared";
 import type { DB } from "./db";
 
-export const SAMPLE_VIDEO = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
 const VIDEO_LENGTH_SEC = 596;
 
 function rng(seed: number) {

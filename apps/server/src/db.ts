@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { DEAD_SAMPLE_VIDEO, SAMPLE_VIDEO } from "@halo/shared";
 
 export type DB = Database.Database;
 
@@ -107,9 +108,10 @@ export function createDb(file = ":memory:"): DB {
   return db;
 }
 
-/** Columns added after the first release. Existing dev databases get them without a reseed. */
+/** Changes made after the first release. Existing dev databases get them without a reseed. */
 function migrate(db: DB) {
   const cols = (db.prepare("PRAGMA table_info(moments)").all() as { name: string }[]).map((c) => c.name);
   if (!cols.includes("assist_of")) db.exec("ALTER TABLE moments ADD COLUMN assist_of TEXT REFERENCES moments(id) DEFERRABLE INITIALLY DEFERRED");
   db.exec("CREATE INDEX IF NOT EXISTS moments_assist_of ON moments(assist_of)");
+  db.prepare("UPDATE games SET video_url = ? WHERE video_url = ?").run(SAMPLE_VIDEO, DEAD_SAMPLE_VIDEO);
 }

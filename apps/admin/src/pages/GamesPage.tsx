@@ -2,14 +2,12 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import type { Game } from "@halo/shared";
+import { SAMPLE_VIDEO, type Game } from "@halo/shared";
 import {
   Button, Card, CardContent, CardHeader, CardTitle, ErrorText, Input, NativeSelect,
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@halo/ui";
 import { api, useTeams } from "../api";
-
-const SAMPLE = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
 
 export function GamesPage() {
   const nav = useNavigate();
@@ -19,7 +17,7 @@ export function GamesPage() {
   const [teamFilter, setTeamFilter] = useState("");
   const name = (id: string) => teams.data?.find((t) => t.id === id)?.name ?? id;
 
-  const [form, setForm] = useState({ homeTeamId: "", awayTeamId: "", date: "", home: 0, away: 0, videoUrl: SAMPLE });
+  const [form, setForm] = useState({ homeTeamId: "", awayTeamId: "", date: "", home: 0, away: 0, videoUrl: SAMPLE_VIDEO });
   const create = useMutation({
     mutationFn: () => api.post<Game>("/games", {
       homeTeamId: form.homeTeamId, awayTeamId: form.awayTeamId, date: form.date,
