@@ -6,8 +6,8 @@ import {
   type Moment, type MomentType, type PlayerGameStats,
 } from "@halo/shared";
 import {
-  canFixMoment, canManage, canSeeMoment, canViewGame, canViewPlayerStats, ensure, forbid,
-  isAdmin, isCoach, isPlayer, momentRules, notFound, visibleTeamIds,
+  canFixMoment, canManage, canSeeMoment, canSeeStatType, canViewGame, canViewPlayerStats, canViewSummaries,
+  ensure, forbid, isCoach, isPlayer, momentRules, notFound, summaryTeamIds, visibleTeamIds,
 } from "../policy";
 import { parseBody, type AppEnv, type Deps } from "../context";
 import { syncAssist } from "../assists";
@@ -148,7 +148,7 @@ export function gameRoutes({ db, store, mutate }: Deps) {
       `SELECT game_id, type, COUNT(*) n FROM moments
        WHERE player_id = ? AND team_id = ? AND status != 'wrong' GROUP BY game_id, type`,
     ).all(player.id, teamId) as { game_id: string; type: MomentType; n: number }[];
-    const show = (t: MomentType) => !isPlayer(user) || conf.playerMomentTypes.includes(t);
+    const show = (t: MomentType) => canSeeStatType(user, t, conf);
     const byGame = new Map<string, PlayerGameStats>();
     for (const g of store.listGames([teamId])) byGame.set(g.id, { playerId: player.id, gameId: g.id, madeShots: 0, assists: 0, rebounds: 0 });
     for (const row of rows) {
@@ -170,12 +170,11 @@ export function gameRoutes({ db, store, mutate }: Deps) {
   // Coach: per-player summary of a game for their team.
   r.get("/games/:id/summary", (c) => {
     const user = c.get("user");
-    if (!isCoach(user) && !isAdmin(user)) forbid();
+    ensure(canViewSummaries(user));
     const game = store.getGame(c.req.param("id")) ?? notFound();
     ensure(canViewGame(user, game));
-    const teamIds = [game.homeTeamId, game.awayTeamId].filter((t) => isAdmin(user) || user.teamIds.includes(t));
     return c.json(
-      teamIds.map((teamId) => {
+      summaryTeamIds(user, game).map((teamId) => {
         const rows = db.prepare(
           `SELECT player_id, type, COUNT(*) n FROM moments WHERE game_id = ? AND team_id = ? AND status != 'wrong' GROUP BY player_id, type`,
         ).all(game.id, teamId) as { player_id: string; type: MomentType; n: number }[];

@@ -74,4 +74,14 @@ export function canViewPlayerStats(u: User, playerId: string, teamId: string, cf
   return u.id === playerId && cfg.features.playerStats;
 }
 
+/** Whether a moment type's count is shown in stats. Types Admin hides from players are hidden here too. */
+export const canSeeStatType = (u: User, type: MomentType, cfg: EffectiveConfig) =>
+  !isPlayer(u) || cfg.playerMomentTypes.includes(type);
+
+/** The per-player game summary is a staff view. Which game and teams: canViewGame + summaryTeamIds. */
+export const canViewSummaries = (u: User) => isCoach(u) || isAdmin(u);
+
+/** Teams of a game whose summary the user gets: both for admin, only their own for a coach. */
+export const summaryTeamIds = (u: User, g: Game) => [g.homeTeamId, g.awayTeamId].filter((t) => canViewTeam(u, t));
+
 export const canManage = (u: User) => isAdmin(u); // teams, people, games, config

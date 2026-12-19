@@ -160,6 +160,44 @@ describe("stats", () => {
   });
 });
 
+describe("stats: hidden types", () => {
+  type Stats = { games: { madeShots: number | null; assists: number | null; rebounds: number | null }[] };
+  it("types hidden by Admin come back as null for the player, and as numbers for coach and admin", async () => {
+    await call(U.admin, "PUT", "/config/t-hawks", { playerMomentTypes: ["made_shot"] });
+    const path = `/players/${U.hawksPlayer}/stats`;
+
+    const mine = (await get<Stats>(U.hawksPlayer, path)).body.games;
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((g) => typeof g.madeShots === "number" && g.assists === null && g.rebounds === null)).toBe(true);
+
+    for (const who of [U.hawksCoach, U.admin]) {
+      const { games } = (await get<Stats>(who, path)).body;
+      expect(games.every((g) => [g.madeShots, g.assists, g.rebounds].every((n) => typeof n === "number"))).toBe(true);
+    }
+  });
+});
+
+describe("game summary", () => {
+  const teams = async (who: string, game = HAWKS_VS_WAVES) =>
+    (await get<{ teamId: string }[]>(who, `/games/${game}/summary`)).body.map((t) => t.teamId).sort();
+
+  it("players never get it, whether or not the game exists", async () => {
+    expect((await get(U.hawksPlayer, `/games/${HAWKS_VS_WAVES}/summary`)).status).toBe(403);
+    expect((await get(U.hawksPlayer, "/games/nope/summary")).status).toBe(403);
+  });
+
+  it("a coach gets only their own team, and no game their team isn't in", async () => {
+    expect(await teams(U.hawksCoach)).toEqual(["t-hawks"]);
+    expect(await teams(U.wavesCoach)).toEqual(["t-waves"]);
+    expect((await get(U.hawksCoach, `/games/${OTHER_TEAMS_GAME}/summary`)).status).toBe(403);
+    expect((await get(U.hawksCoach, "/games/nope/summary")).status).toBe(404);
+  });
+
+  it("admin gets both teams", async () => {
+    expect(await teams(U.admin)).toEqual(["t-hawks", "t-waves"]);
+  });
+});
+
 describe("admin-only", () => {
   it("only admins change config or manage teams", async () => {
     for (const who of [U.hawksPlayer, U.hawksCoach]) {
