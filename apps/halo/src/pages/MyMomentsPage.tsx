@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import type { Game, Moment } from "@halo/shared";
 import { fmtTime, MOMENT_LABEL } from "@halo/shared/client";
 import { Button, Card, CardContent, CardHeader, CardTitle, MomentChip, Muted, cn } from "@halo/ui";
 import { api } from "../session";
+import { useStickyClearance } from "../useStickyClearance";
 import { useTeamNames } from "../useTeamNames";
 
 type MyMoment = Moment & { game: Game };
@@ -17,7 +18,12 @@ export function MyMomentsPage() {
   const list = q.data ?? [];
   const [i, setI] = useState(0);
   const [autoplay, setAutoplay] = useState(false);
+  // The button follows the video itself, so pausing with the video's own controls also flips it back.
+  const [playing, setPlaying] = useState(false);
+  const reelPlaying = autoplay && playing;
   const video = useRef<HTMLVideoElement>(null);
+  const player = useRef<HTMLDivElement>(null);
+  useStickyClearance(player);
   const current = list[i];
 
   // seek to the current clip; when it ends, go to the next one
@@ -45,11 +51,23 @@ export function MyMomentsPage() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-      <div className="flex flex-col gap-3 max-lg:contents">
-        <video ref={video} src={current.game.videoUrl} controls playsInline preload="metadata" className="sticky top-[calc(3.5rem+3px)] z-20 -mx-3 w-[calc(100%+1.5rem)] max-w-none lg:static lg:mx-0 lg:w-full lg:rounded-xl" />
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Below lg the video and its buttons stay pinned together, so the buttons can't slide under the video. */}
+      <div ref={player} className="sticky top-[calc(3.5rem+3px)] z-20 -mx-3 flex flex-col gap-3 bg-background pb-3 lg:static lg:mx-0 lg:pb-0">
+        <video
+          ref={video} src={current.game.videoUrl} controls playsInline preload="metadata" className="w-full lg:rounded-xl"
+          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        />
+        <div className="flex flex-wrap items-center gap-2 px-3 lg:px-0">
           <Button variant="outline" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft />Prev</Button>
-          <Button onClick={() => { setAutoplay(true); void video.current?.play(); }}><Play />Play reel</Button>
+          {/* One button whose label changes, so keyboard focus stays on it. */}
+          <Button
+            onClick={() => {
+              if (reelPlaying) { setAutoplay(false); video.current?.pause(); }
+              else { setAutoplay(true); void video.current?.play().catch(() => {}); }
+            }}
+          >
+            {reelPlaying ? <><Pause />Pause reel</> : <><Play />Play reel</>}
+          </Button>
           <Button variant="outline" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>Next<ChevronRight /></Button>
           <span role="status" className="text-sm text-muted-foreground">Clip {i + 1} of {list.length}</span>
         </div>

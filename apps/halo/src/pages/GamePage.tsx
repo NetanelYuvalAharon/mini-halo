@@ -9,6 +9,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn,
 } from "@halo/ui";
 import { api, useSession } from "../session";
+import { useStickyClearance } from "../useStickyClearance";
 import { usePeople, useTeamNames } from "../useTeamNames";
 import { useTimelineKeys } from "../useTimelineKeys";
 
@@ -22,6 +23,7 @@ export function GamePage() {
   const { user, team, config } = useSession();
   const teamName = useTeamNames();
   const videoRef = useRef<HTMLVideoElement>(null);
+  useStickyClearance(videoRef);
   const [type, setType] = useState<MomentType | "">("");
   const [playerId, setPlayerId] = useState("");
   const isCoach = user.role === "coach";
@@ -121,7 +123,7 @@ export function GamePage() {
                 data-timeline-item={m.id}
                 aria-current={m.id === selectedId || undefined}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-3 text-left text-sm max-lg:scroll-mt-[calc(56.25vw+4.5rem)] max-lg:scroll-mb-20 lg:py-2 transition-colors hover:bg-accent/60 focus-visible:-outline-offset-2",
+                  "flex w-full cursor-pointer items-center gap-3 border-b border-l-[3px] border-l-transparent px-4 py-3 text-left text-sm max-lg:scroll-mb-20 lg:py-2 transition-colors hover:bg-accent/60 focus-visible:-outline-offset-2",
                   m.id === selectedId && "border-l-primary bg-accent",
                   m.status === "wrong" && "text-muted-foreground line-through",
                 )}
