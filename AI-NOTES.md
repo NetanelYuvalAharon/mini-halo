@@ -30,6 +30,8 @@ From the Windows run and the UI work:
 
 - **A written rule was not enough.** CLAUDE.md says routes never check roles inline, yet the stats, summary, My moments and moment-fix routes did. They are now in `policy.ts`. To show the move changed nothing, the new tests ran against the old code first, then the new code; breaking each moved rule on purpose makes a test fail.
 
+- **It called a real bug cosmetic.** In the first live demo run, the pinned video covered the note's Add button. The AI listed it as a small issue with an on-stage workaround ("scroll up first"). In the second run the same thing hid the Play reel button, so the reel didn't start. Same cause both times: the video sticks to the top below `lg`, its controls sit below it in the page flow, and the browser doesn't know they're covered, so any scroll or focus could hide them. The earlier `scroll-mt` on the list items fixed this for one element only. Fixed for the whole page: the reel buttons are pinned together with the video, and `useStickyClearance` sets `scroll-padding-top` to the bottom of the pinned area. `e2e/pinned-video.spec.ts` checks what a click would actually hit; with the fix taken out it fails ("covered by `<video>`"). Lesson: when a workaround is needed on stage, it's a bug.
+
 ## Judgement calls the AI proposed and I kept
 - shadcn/ui components are copied into `packages/ui` (the shadcn model), shared by both apps. `--primary` follows the team's `--brand`, so Admin branding reaches every button and focus ring.
 - A styled native `<select>` instead of Radix Select: accessible, OS picker on phones, simpler tests.

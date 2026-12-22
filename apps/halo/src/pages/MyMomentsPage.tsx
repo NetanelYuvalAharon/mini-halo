@@ -6,6 +6,7 @@ import type { Game, Moment } from "@halo/shared";
 import { fmtTime, MOMENT_LABEL } from "@halo/shared/client";
 import { Button, Card, CardContent, CardHeader, CardTitle, MomentChip, Muted, cn } from "@halo/ui";
 import { api } from "../session";
+import { useStickyClearance } from "../useStickyClearance";
 import { useTeamNames } from "../useTeamNames";
 
 type MyMoment = Moment & { game: Game };
@@ -18,6 +19,8 @@ export function MyMomentsPage() {
   const [i, setI] = useState(0);
   const [autoplay, setAutoplay] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const player = useRef<HTMLDivElement>(null);
+  useStickyClearance(player);
   const current = list[i];
 
   // seek to the current clip; when it ends, go to the next one
@@ -45,9 +48,10 @@ export function MyMomentsPage() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-      <div className="flex flex-col gap-3 max-lg:contents">
-        <video ref={video} src={current.game.videoUrl} controls playsInline preload="metadata" className="sticky top-[calc(3.5rem+3px)] z-20 -mx-3 w-[calc(100%+1.5rem)] max-w-none lg:static lg:mx-0 lg:w-full lg:rounded-xl" />
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Below lg the video and its buttons stay pinned together, so the buttons can't slide under the video. */}
+      <div ref={player} className="sticky top-[calc(3.5rem+3px)] z-20 -mx-3 flex flex-col gap-3 bg-background pb-3 lg:static lg:mx-0 lg:pb-0">
+        <video ref={video} src={current.game.videoUrl} controls playsInline preload="metadata" className="w-full lg:rounded-xl" />
+        <div className="flex flex-wrap items-center gap-2 px-3 lg:px-0">
           <Button variant="outline" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft />Prev</Button>
           <Button onClick={() => { setAutoplay(true); void video.current?.play(); }}><Play />Play reel</Button>
           <Button variant="outline" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>Next<ChevronRight /></Button>
