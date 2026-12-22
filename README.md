@@ -67,6 +67,26 @@ packages/ui     Tailwind v4 theme (shadcn tokens, --primary = team brand) + shad
 4. Each app maps the event to stale query keys (`staleKeys()` in `packages/shared/src/client.ts`) and invalidates them.
 5. TanStack Query refetches through the normal, permission-checked endpoints, so the UI updates without a reload.
 
+Every other write takes the same path. Here a coach fixes a moment:
+
+```mermaid
+flowchart TD
+  A["Coach fixes the 2:45 shot<br/>PATCH /api/moments/:id"] --> B["mutate()<br/>save, syncAssist(), audit row: one transaction"]
+  B --> C["bus.publish()<br/>{type: 'moment.changed', gameId, teamId}: ids only"]
+  C --> D["GET /api/events (SSE)<br/>canReceiveEvent() for each connected user"]
+  D -. "not on that team" .-> X["Event dropped"]
+  D --> E["staleKeys() in each open tab<br/>moments, myMoments, stats, summary"]
+  E --> F["TanStack Query refetches the API<br/>momentRules() filters in SQL"]
+  F --> G["Screen updates, no reload"]
+
+  classDef server fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+  classDef client fill:#E1F5EE,stroke:#0F6E56,color:#085041
+  class B,C,D server
+  class E,F client
+```
+
+Purple runs on the server; green runs in each open Admin or Halo tab.
+
 Events carry ids only, never data, so the stream can't leak anything the REST endpoints wouldn't return.
 
 ### Permissions
