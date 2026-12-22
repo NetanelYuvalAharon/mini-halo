@@ -30,8 +30,23 @@ test("clicking a moment jumps the video there and plays it", async ({ page }) =>
   await expect.poll(paused).toBe(false);
 });
 
-test("the reel plays and moves on to the next clip by itself", async ({ page }) => {
+test("the reel plays, moves on to the next clip by itself, and pauses", async ({ page }) => {
   await page.goto(`${URLS.halo}/my-moments`);
+  const paused = () => page.locator("video").evaluate((v: HTMLVideoElement) => v.paused);
   await page.getByRole("button", { name: "Play reel" }).click();
+  // the button says what it will do next, and keeps saying it across clips
+  const pause = page.getByRole("button", { name: "Pause reel" });
+  await expect(pause).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/^Clip 2 of/)).toBeVisible({ timeout: 75_000 });
+  await expect(pause).toBeVisible();
+
+  await pause.click();
+  await expect.poll(paused).toBe(true);
+  await expect(page.getByRole("button", { name: "Play reel" })).toBeVisible();
+
+  // pausing with the video's own controls flips it back too
+  await page.getByRole("button", { name: "Play reel" }).click();
+  await expect(pause).toBeVisible({ timeout: 60_000 });
+  await page.locator("video").evaluate((v: HTMLVideoElement) => v.pause());
+  await expect(page.getByRole("button", { name: "Play reel" })).toBeVisible();
 });
