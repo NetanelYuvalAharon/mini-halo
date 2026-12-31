@@ -20,7 +20,7 @@ pnpm install && pnpm dev
 
 `pnpm test` runs the unit and permission tests. `pnpm seed` resets the database (works while `pnpm dev` is running).
 
-`pnpm e2e` runs the Playwright tests: an Admin config change reaches an open Halo tab with no reload, every page passes axe's accessibility checks at desktop and phone size, the main flow works with the keyboard alone, and the sample video really plays and seeks. It starts its own API and apps on ports 3101/5273/5274 with a fresh database in `e2e/.data`, so it never touches your dev servers or data. First time: `pnpm exec playwright install chromium`. The video test uses your installed Edge (Windows) or Chrome, because Playwright's own Chromium can't decode MP4.
+`pnpm e2e` runs the Playwright tests: an Admin config change reaches an open Halo tab with no reload, every page passes axe's accessibility checks at desktop and phone size, the main flow works with the keyboard alone, the controls under the pinned phone video are never covered by it, and the sample video really plays and seeks. It starts its own API and apps on ports 3101/5273/5274 with a fresh database in `e2e/.data`, so it never touches your dev servers or data. First time: `pnpm exec playwright install chromium`. The video test uses your installed Edge (Windows) or Chrome, because Playwright's own Chromium can't decode MP4.
 
 **Halo keyboard shortcuts** on a game: `j` / `k` next / previous moment, `space` play / pause. They can be turned off under the moments list.
 
